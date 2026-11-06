@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Explore
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Sos
 import androidx.compose.material.icons.filled.WavingHand
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -129,10 +131,12 @@ private val TutorialTopic.icon: ImageVector
         TutorialTopic.WELCOME -> Icons.Filled.WavingHand
         TutorialTopic.MAP -> Icons.Filled.Map
         TutorialTopic.OFFLINE -> Icons.Filled.Download
+        TutorialTopic.ZOOM -> Icons.Filled.ZoomIn
         TutorialTopic.CREATE -> Icons.Filled.Route
         TutorialTopic.EDIT -> Icons.Filled.Edit
         TutorialTopic.NAVIGATE -> Icons.Filled.Explore
         TutorialTopic.GROUP -> Icons.Filled.Groups
         TutorialTopic.COORDINATOR -> Icons.Filled.Sos
+        TutorialTopic.CHECKLIST -> Icons.Filled.Checklist
         TutorialTopic.TIPS -> Icons.Filled.Lightbulb
     }
