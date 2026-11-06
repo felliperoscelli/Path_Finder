@@ -99,6 +99,8 @@ fun MapScreen(
     onBack: () -> Unit,
     onOpenPoints: (Long) -> Unit,
     onNavigate: (Long) -> Unit,
+    /** Começa a gravar ao abrir (trilha nova criada pelo botão "Gravar" do mapa em tempo real). */
+    recordOnOpen: Boolean = false,
     viewModel: MapViewModel = viewModel(key = "map-$trailId", factory = MapViewModel.factory(trailId)),
 ) {
     val context = LocalContext.current
@@ -159,6 +161,15 @@ fun MapScreen(
 
     LaunchedEffect(Unit) {
         if (!permission.granted) permission.request()
+    }
+    // Uma vez só (não repete ao girar a tela ou voltar para esta tela).
+    var autoRecorded by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(recordOnOpen, permission.granted) {
+        // Como o botão "Gravar" do painel: não grava durante uma navegação.
+        if (recordOnOpen && !autoRecorded && permission.granted && !recordingThis && !navigating.isActive) {
+            autoRecorded = true
+            startRecording()
+        }
     }
 
     // Toque longo no mapa: primeiro um pino laranja onde a pessoa tocou (dá para arrastar);
@@ -441,7 +452,7 @@ private fun RecordingPanel(
                 val fix = recording.lastFix
                 Text(
                     (if (fix != null && fix.hasAccuracy()) "GPS ±${fix.accuracy.roundToInt()} m" else "Aguardando GPS…") +
-                        " · ${recording.trackPoints} amostras · ${if (points.size == 1) "1 ponto" else "${points.size} pontos"} · ${Formats.distance(total)}",
+                        " · ${if (recording.trackPoints == 1) "1 amostra" else "${recording.trackPoints} amostras"} · ${if (points.size == 1) "1 ponto" else "${points.size} pontos"} · ${Formats.distance(total)}",
                     style = MaterialTheme.typography.bodySmall,
                 )
             } else {

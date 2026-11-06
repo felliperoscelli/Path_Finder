@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveMapViewModel(
-    trails: TrailRepository,
+    private val trails: TrailRepository,
     private val settings: SettingsRepository,
 ) : ViewModel() {
     val trailList: StateFlow<List<TrailSummary>?> = trails.observeTrails()
@@ -57,6 +57,14 @@ class LiveMapViewModel(
 
     fun setAllVisible(trailIds: Collection<Long>) {
         viewModelScope.launch { settings.update { it.copy(visibleTrailIds = trailIds.toSet()) } }
+    }
+
+    /** Cria uma trilha nova (com os limites de desvio das configurações) para gravar. */
+    fun createTrail(name: String, onCreated: (Long) -> Unit) {
+        viewModelScope.launch {
+            val s = settings.current()
+            onCreated(trails.createTrail(name, s.deviationDistanceMeters, s.deviationTimeSeconds))
+        }
     }
 
     companion object {

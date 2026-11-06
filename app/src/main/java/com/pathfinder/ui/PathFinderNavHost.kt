@@ -34,7 +34,7 @@ private object Routes {
     const val GROUP = "group"
     const val LIVE = "live"
     const val TUTORIAL = "tutorial"
-    const val MAP = "map?trailId={trailId}"
+    const val MAP = "map?trailId={trailId}&record={record}"
     const val POINTS = "points/{trailId}"
     const val NAVIGATE = "navigate/{trailId}"
     const val SESSION = "session/{sessionId}"
@@ -50,7 +50,12 @@ private object Routes {
 
     fun messages(to: String? = null) = if (to == null) "messages" else "messages?to=$to"
 
-    fun map(trailId: Long? = null) = if (trailId == null) "map" else "map?trailId=$trailId"
+    /** [record]: abre o mapa da trilha já gravando (botão "Gravar" do mapa em tempo real). */
+    fun map(trailId: Long? = null, record: Boolean = false) = when {
+        trailId == null -> "map"
+        record -> "map?trailId=$trailId&record=true"
+        else -> "map?trailId=$trailId"
+    }
     fun points(trailId: Long) = "points/$trailId"
     fun navigate(trailId: Long) = "navigate/$trailId"
     fun session(sessionId: Long) = "session/$sessionId"
@@ -141,6 +146,7 @@ fun PathFinderNavHost(
                 onBack = { nav.popBackStack() },
                 onOpenTrail = { nav.navigate(Routes.map(it)) },
                 onNavigateTrail = { nav.navigate(Routes.navigate(it)) },
+                onRecordTrail = { nav.navigate(Routes.map(it, record = true)) },
                 onManageTrails = { nav.navigate(Routes.TRAILS) },
                 onOpenOfflineMaps = { nav.navigate(Routes.OFFLINE) },
             )
@@ -158,11 +164,15 @@ fun PathFinderNavHost(
         }
         composable(
             Routes.MAP,
-            arguments = listOf(navArgument("trailId") { type = NavType.LongType; defaultValue = -1L }),
+            arguments = listOf(
+                navArgument("trailId") { type = NavType.LongType; defaultValue = -1L },
+                navArgument("record") { type = NavType.BoolType; defaultValue = false },
+            ),
         ) { entry ->
             val trailId = entry.arguments?.getLong("trailId")?.takeIf { it >= 0 }
             MapScreen(
                 trailId = trailId,
+                recordOnOpen = entry.arguments?.getBoolean("record") == true,
                 onBack = { nav.popBackStack() },
                 onOpenPoints = { nav.navigate(Routes.points(it)) },
                 onNavigate = { nav.navigate(Routes.navigate(it)) },

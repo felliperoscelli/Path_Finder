@@ -57,8 +57,8 @@ object TutorialContent {
             TutorialTopic.CREATE,
             "Criar uma trilha",
             listOf(
-                "No Mapa, toque em Trilhas → Gerenciar → Nova trilha (ou importe um arquivo .gpx ou .json pelo menu ⋮).",
-                "No mapa da trilha, \"Gravar\" registra o caminho pelo GPS enquanto você anda. Quando você para, o app pergunta \"Marcar ponto aqui?\".",
+                "Jeito mais rápido: no Mapa, toque em \"Gravar\", dê um nome e saia andando. O app grava o caminho pelo GPS e, quando você para, pergunta \"Marcar ponto aqui?\". Enquanto grava, o botão mostra \"Gravando\" e leva de volta à gravação.",
+                "Para criar sem gravar (ou importar um arquivo .gpx ou .json): no Mapa, Trilhas → Gerenciar → Nova trilha. No mapa de uma trilha que já existe, \"Gravar\" continua a gravação nela.",
                 "\"Marcar ponto\" usa a posição atual do GPS. O botão de teclado deixa digitar as coordenadas (UTM ou latitude/longitude).",
                 "Para pôr um ponto em qualquer lugar, toque e segure no mapa: aparece um pino laranja com as coordenadas e a distância até o último ponto. Toque e segure o pino para arrastá-lo e, quando estiver no lugar certo, toque em \"Adicionar ponto\".",
             ),

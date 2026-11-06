@@ -21,8 +21,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -35,6 +37,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -68,6 +71,7 @@ import com.pathfinder.ui.components.rememberLocationPermission
 import com.pathfinder.ui.components.rememberMyLocationOverlay
 import com.pathfinder.ui.components.rememberTopoMapView
 import com.pathfinder.ui.map.TrailLayer
+import com.pathfinder.recording.RecordingSession
 import kotlinx.coroutines.launch
 
 /** Ponto tocado no mapa: de qual trilha e qual ponto. */
@@ -84,10 +88,14 @@ fun LiveMapScreen(
     onBack: () -> Unit,
     onOpenTrail: (Long) -> Unit,
     onNavigateTrail: (Long) -> Unit,
+    /** Abre o mapa de uma trilha nova já gravando. */
+    onRecordTrail: (Long) -> Unit,
     onManageTrails: () -> Unit,
     onOpenOfflineMaps: () -> Unit,
     viewModel: LiveMapViewModel = viewModel(factory = LiveMapViewModel.Factory),
 ) {
+    val recording by RecordingSession.state.collectAsStateWithLifecycle()
+    var naming by rememberSaveable { mutableStateOf(false) }
     val trails by viewModel.trailList.collectAsStateWithLifecycle()
     val visibleIds by viewModel.visibleIds.collectAsStateWithLifecycle()
     val visibleTrails by viewModel.visibleTrails.collectAsStateWithLifecycle()
@@ -204,15 +212,39 @@ fun LiveMapScreen(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp),
                 )
             } else {
-                ExtendedFloatingActionButton(
-                    onClick = { choosing = true },
-                    icon = { Icon(Icons.Filled.Route, null) },
-                    text = { Text(if (visibleIds.isEmpty()) "Trilhas" else "Trilhas (${visibleTrails.size})") },
-                    // No canto direito: o esquerdo é da atribuição do mapa e da escala.
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                )
+                // No canto direito: o esquerdo é da atribuição do mapa e da escala.
+                Column(
+                    Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    val recordingTrail = recording.trailId
+                    if (role != UserRole.REPEATER) {
+                        ExtendedFloatingActionButton(
+                            onClick = { if (recordingTrail != null) onOpenTrail(recordingTrail) else naming = true },
+                            icon = { Icon(Icons.Filled.FiberManualRecord, null, tint = RecordRed) },
+                            text = { Text(if (recordingTrail != null) "Gravando" else "Gravar") },
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        )
+                    }
+                    ExtendedFloatingActionButton(
+                        onClick = { choosing = true },
+                        icon = { Icon(Icons.Filled.Route, null) },
+                        text = { Text(if (visibleIds.isEmpty()) "Trilhas" else "Trilhas (${visibleTrails.size})") },
+                    )
+                }
             }
         }
+    }
+
+    if (naming) {
+        NewRecordingDialog(
+            onDismiss = { naming = false },
+            onConfirm = { name ->
+                naming = false
+                viewModel.createTrail(name, onRecordTrail)
+            },
+        )
     }
 
     if (choosing) {
@@ -234,6 +266,38 @@ fun LiveMapScreen(
 }
 
 private const val FOLLOW_ZOOM = 16.0
+
+private val RecordRed = Color(0xFFD32F2F)
+
+/** Nome da trilha nova antes de gravar; já vem com a data e a hora. */
+@Composable
+private fun NewRecordingDialog(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    val defaultName = remember {
+        "Trilha " + java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+    }
+    var name by rememberSaveable { mutableStateOf(defaultName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Gravar nova trilha") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "O app grava o caminho pelo GPS enquanto você anda e pergunta \"Marcar ponto aqui?\" quando você para.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nome da pista") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = { Button(onClick = { onConfirm(name.trim()) }, enabled = name.isNotBlank()) { Text("Gravar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
+}
 
 private fun hiddenFor(role: UserRole?, trail: TrailWithPoints) = role == UserRole.MONITOR && trail.trail.challengeMode
 

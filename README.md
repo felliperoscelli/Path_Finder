@@ -70,6 +70,8 @@ A especificação completa está em [`docs/especificacao.md`](docs/especificacao
   (Fused Location Provider, leitura a cada 2 s) que continua com a tela desligada. O
   percurso é salvo em `track_points` (uma amostra a cada 5 m ou 30 s, descartando
   leituras com imprecisão acima de 50 m) e aparece em azul no mapa.
+  Atalho: o botão "Gravar" do mapa em tempo real cria uma trilha nova (nome com data e hora)
+  e já abre o mapa dela gravando; durante a gravação o botão vira "Gravando" e volta a ela.
 - **Detecção de parada**: parado pelo tempo configurado (padrão 25 s) dentro de ~10 m,
   o app pergunta "Marcar ponto aqui?" na tela e por notificação com vibração. O ponto
   sugerido é a média das leituras enquanto parado, mais precisa que uma leitura isolada.
