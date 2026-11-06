@@ -1,9 +1,20 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
+}
+
+// Valores locais (fora do git), como chaves de API.
+fun localProperty(name: String): String {
+    val file = rootProject.file("local.properties")
+    if (!file.exists()) return ""
+    val props = Properties()
+    file.inputStream().use(props::load)
+    return props.getProperty(name, "").trim()
 }
 
 android {
@@ -16,6 +27,9 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        // Chave da Esri (satélite nítido) lida do local.properties, que não vai para o git.
+        // Sem chave, o app usa só o satélite da EOX.
+        buildConfigField("String", "ARCGIS_API_KEY", "\"${localProperty("ARCGIS_API_KEY")}\"")
     }
 
     buildTypes {
@@ -36,6 +50,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

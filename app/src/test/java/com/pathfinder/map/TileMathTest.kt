@@ -36,6 +36,23 @@ class TileMathTest {
     }
 
     @Test
+    fun `tile list matches the count and goes from low to high zoom`() {
+        val area = GeoBounds(north = -17.70, south = -17.78, east = -48.58, west = -48.67)
+        val tiles = TileMath.tiles(area, 12, 15)
+        assertEquals(TileMath.tileCount(area, 12, 15), tiles.size.toLong())
+        assertEquals(tiles.map { it.first }.sorted(), tiles.map { it.first })
+        assertEquals(tiles.size, tiles.toSet().size)
+        assertTrue(Triple(13, 2989, 4506) in tiles)
+    }
+
+    @Test
+    fun `an event area of sharp satellite up to zoom 19 fits the satellite limit`() {
+        val area = GeoBounds(north = -17.735, south = -17.755, east = -48.615, west = -48.635)
+        val count = TileMath.tileCount(area, OfflineMapManager.SATELLITE_MIN_ZOOM, EsriImagery.MAX_ZOOM)
+        assertTrue(count <= OfflineMapManager.MAX_SATELLITE_TILES)
+    }
+
+    @Test
     fun `bounds intersection`() {
         val a = GeoBounds(north = 1.0, south = 0.0, east = 1.0, west = 0.0)
         assertTrue(a.intersects(GeoBounds(north = 1.5, south = 0.5, east = 1.5, west = 0.5)))

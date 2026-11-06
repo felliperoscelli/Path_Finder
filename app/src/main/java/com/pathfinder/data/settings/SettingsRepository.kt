@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -60,6 +61,8 @@ data class AppSettings(
     val mapLayer: MapLayer = MapLayer.TOPO,
     /** Trilhas mostradas no mapa em tempo real (pode ser mais de uma). */
     val visibleTrailIds: Set<Long> = emptySet(),
+    /** Até quando vale o satélite nítido baixado para o dia (0 = nenhum). */
+    val sharpSatelliteValidUntil: Long = 0,
 ) {
     companion object {
         const val DEFAULT_DEVIATION_DISTANCE_M = 30
@@ -101,6 +104,7 @@ class SettingsRepository(context: Context) {
             p[ALLOW_SIMULATION] = s.allowSimulation
             p[MAP_LAYER] = s.mapLayer.name
             p[VISIBLE_TRAILS] = s.visibleTrailIds.map(Long::toString).toSet()
+            p[SHARP_SATELLITE_UNTIL] = s.sharpSatelliteValidUntil
         }
     }
 
@@ -127,6 +131,7 @@ class SettingsRepository(context: Context) {
             allowSimulation = p[ALLOW_SIMULATION] ?: d.allowSimulation,
             mapLayer = p[MAP_LAYER]?.let { runCatching { MapLayer.valueOf(it) }.getOrNull() } ?: d.mapLayer,
             visibleTrailIds = p[VISIBLE_TRAILS]?.mapNotNull(String::toLongOrNull)?.toSet() ?: d.visibleTrailIds,
+            sharpSatelliteValidUntil = p[SHARP_SATELLITE_UNTIL] ?: d.sharpSatelliteValidUntil,
         )
     }
 
@@ -149,5 +154,6 @@ class SettingsRepository(context: Context) {
         val ALLOW_SIMULATION = booleanPreferencesKey("allow_simulation")
         val MAP_LAYER = stringPreferencesKey("map_layer")
         val VISIBLE_TRAILS = stringSetPreferencesKey("visible_trail_ids")
+        val SHARP_SATELLITE_UNTIL = longPreferencesKey("sharp_satellite_valid_until")
     }
 }

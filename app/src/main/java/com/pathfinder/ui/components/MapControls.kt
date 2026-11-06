@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pathfinder.PathFinderApp
+import com.pathfinder.map.EsriImagery
 import com.pathfinder.map.MapLayer
 import kotlinx.coroutines.launch
 import org.osmdroid.views.MapView
@@ -170,10 +171,17 @@ private fun MapLayerSheet(onDismiss: () -> Unit) {
             )
             if (!current.offlineDownload) {
                 Text(
-                    "Sem internet, o satélite mostra só os lugares que você já abriu nele com internet " +
-                        "(ficam guardados por 1 ano). Antes do evento, abra a região em satélite com Wi-Fi " +
-                        "e passeie pelo mapa nos zooms que vai usar. O download de áreas em \"Mapas offline\" " +
-                        "baixa só as curvas de nível.",
+                    if (EsriImagery.available) {
+                        "Com internet, a imagem nítida da Esri. Sem internet, a nítida só vale por 24 h " +
+                            "(regra da Esri): use \"Satélite nítido para hoje\" em Mapas offline no dia do " +
+                            "evento. Fora disso aparece a imagem de 10 m da EOX dos lugares já abertos com " +
+                            "internet (guardada por 1 ano)."
+                    } else {
+                        "Sem internet, o satélite mostra só os lugares que você já abriu nele com internet " +
+                            "(ficam guardados por 1 ano). Antes do evento, abra a região em satélite com Wi-Fi " +
+                            "e passeie pelo mapa nos zooms que vai usar. O download de áreas em \"Mapas offline\" " +
+                            "baixa só as curvas de nível."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

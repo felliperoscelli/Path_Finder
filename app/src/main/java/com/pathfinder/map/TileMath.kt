@@ -40,6 +40,14 @@ object TileMath {
         return cols.toLong() * rows.toLong()
     }
 
+    /** Tiles (zoom, x, y) que cobrem [bounds], do zoom menor para o maior. */
+    fun tiles(bounds: GeoBounds, minZoom: Int, maxZoom: Int): List<Triple<Int, Int, Int>> =
+        (minZoom..maxZoom).flatMap { z ->
+            val xs = tileX(bounds.west, z)..tileX(bounds.east, z)
+            val ys = tileY(bounds.north, z)..tileY(bounds.south, z)
+            xs.flatMap { x -> ys.map { y -> Triple(z, x, y) } }
+        }
+
     /** Quantidade total de tiles entre [minZoom] e [maxZoom] (inclusive). */
     fun tileCount(bounds: GeoBounds, minZoom: Int, maxZoom: Int): Long =
         (minZoom..maxZoom).sumOf { tilesAtZoom(bounds, it) }

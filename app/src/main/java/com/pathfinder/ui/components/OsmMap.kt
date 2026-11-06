@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pathfinder.PathFinderApp
+import com.pathfinder.map.EsriImagery
+import com.pathfinder.map.EsriTileProvider
 import com.pathfinder.map.GeoBounds
 import com.pathfinder.map.MapLayer
 import com.pathfinder.map.SmoothTileProvider
@@ -30,10 +32,12 @@ import org.osmdroid.events.DelayedMapListener
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
 import org.osmdroid.events.ZoomEvent
+import org.osmdroid.tileprovider.util.SimpleInvalidationHandler
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.ScaleBarOverlay
+import org.osmdroid.views.overlay.TilesOverlay
 import org.osmdroid.views.overlay.gestures.RotationGestureOverlay
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
@@ -84,10 +88,18 @@ fun rememberTopoMapView(fixedLayer: MapLayer? = null): MapView {
             )
         }
     }
+    // Satélite nítido da Esri por cima da imagem da EOX (só com chave e na camada Satélite).
+    val esriOverlay = remember(mapView) { lazy { esriOverlay(mapView) } }
     LaunchedEffect(mapView, layer) {
         val current = layer ?: return@LaunchedEffect
         val source = current.tileSource
         if (mapView.tileProvider.tileSource.name() != source.name()) mapView.setTileSource(source)
+        val wantEsri = current == MapLayer.SATELLITE && EsriImagery.available
+        if (wantEsri && esriOverlay.value !in mapView.overlays) {
+            mapView.overlays.add(0, esriOverlay.value)
+        } else if (!wantEsri && esriOverlay.isInitialized()) {
+            mapView.overlays.remove(esriOverlay.value)
+        }
         mapView.overlays.filterIsInstance<CopyrightOverlay>().forEach {
             it.setTextColor(if (current.darkBackground) android.graphics.Color.WHITE else android.graphics.Color.DKGRAY)
         }
@@ -106,9 +118,23 @@ fun rememberTopoMapView(fixedLayer: MapLayer? = null): MapView {
         onDispose { lifecycle.removeObserver(observer) }
     }
     DisposableEffect(mapView) {
-        onDispose { mapView.onDetach() }
+        onDispose {
+            // Fora da lista de camadas, o onDetach do mapa não libera a camada da Esri.
+            if (esriOverlay.isInitialized() && esriOverlay.value !in mapView.overlays) esriOverlay.value.onDetach(mapView)
+            mapView.onDetach()
+        }
     }
     return mapView
+}
+
+/** Camada da Esri: onde ainda não há tile (sem internet, vencido), fica transparente. */
+private fun esriOverlay(mapView: MapView): TilesOverlay {
+    val provider = EsriTileProvider(mapView.context)
+    provider.tileRequestCompleteHandlers.add(SimpleInvalidationHandler(mapView))
+    return TilesOverlay(provider, mapView.context).apply {
+        loadingBackgroundColor = android.graphics.Color.TRANSPARENT
+        loadingLineColor = android.graphics.Color.TRANSPARENT
+    }
 }
 
 private fun ensureOverzoomParents(mapView: MapView, provider: SmoothTileProvider) {

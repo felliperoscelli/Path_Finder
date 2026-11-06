@@ -1,6 +1,7 @@
 package com.pathfinder.ui.offline
 
 import android.graphics.Color
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,12 +44,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pathfinder.data.db.OfflineAreaEntity
 import com.pathfinder.map.DownloadState
 import com.pathfinder.map.MapLayer
+import com.pathfinder.map.EsriImagery
 import com.pathfinder.map.OfflineMapManager
 import com.pathfinder.map.TopoMap
 import com.pathfinder.ui.components.TopoMap
@@ -70,6 +75,7 @@ fun OfflineMapsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val areas by viewModel.savedAreas.collectAsStateWithLifecycle()
+    val satelliteValidUntil by viewModel.satelliteValidUntil.collectAsStateWithLifecycle()
     // O download é só de curvas de nível; o mapa mostra a mesma camada que será baixada.
     val mapView = rememberTopoMapView(fixedLayer = MapLayer.TOPO)
     val areaLayer = remember(mapView) { AreaLayer(mapView) }
@@ -89,10 +95,11 @@ fun OfflineMapsScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(Modifier.fillMaxWidth().weight(1f)) {
+            // O mapa (osmdroid) desenha além da própria borda: recorta, e a lista tem fundo.
+            Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
                 TopoMap(mapView, Modifier.fillMaxSize())
             }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surface)) {
                 item {
                     DownloadPanel(
                         state = state,
@@ -100,6 +107,14 @@ fun OfflineMapsScreen(
                         onAreaNameChange = { areaName = it },
                         onZoomRange = viewModel::setZoomRange,
                         onDownload = { viewModel.startDownload(areaName) },
+                        onCancel = viewModel::cancelDownload,
+                    )
+                    HorizontalDivider()
+                    SharpSatellitePanel(
+                        state = state,
+                        validUntil = satelliteValidUntil,
+                        onMaxZoom = viewModel::setSatelliteMaxZoom,
+                        onDownload = viewModel::startSatelliteDownload,
                         onCancel = viewModel::cancelDownload,
                     )
                     HorizontalDivider()
@@ -151,6 +166,10 @@ private fun DownloadPanel(
             style = MaterialTheme.typography.bodyMedium,
         )
         val progress = state.download as? DownloadState.Progress
+        if (state.satelliteDownload is DownloadState.Progress) {
+            Text("Aguarde o download do satélite terminar.", style = MaterialTheme.typography.bodySmall)
+            return@Column
+        }
         if (progress != null) {
             val fraction = if (progress.total > 0) progress.done.toFloat() / progress.total else 0f
             Text("Baixando… ${progress.done} de ${progress.total} tiles (zoom ${progress.zoom})")
@@ -195,6 +214,78 @@ private fun DownloadPanel(
         }
     }
 }
+
+/**
+ * Satélite nítido da Esri para o dia do evento: a Esri só permite guardar por 24 h, então ele
+ * é baixado separado das curvas de nível e com o prazo à vista.
+ */
+@Composable
+private fun SharpSatellitePanel(
+    state: OfflineUiState,
+    validUntil: Long,
+    onMaxZoom: (Int) -> Unit,
+    onDownload: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Satélite nítido para hoje", style = MaterialTheme.typography.titleSmall)
+        if (!EsriImagery.available) {
+            Text(
+                "Sem chave da Esri configurada: o satélite usa só a imagem de 10 m da EOX.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            return@Column
+        }
+        Text(
+            "Baixa a imagem de satélite nítida da área visível para usar sem internet. Vale por 24 h " +
+                "(regra da Esri): baixe no dia do evento, com Wi-Fi.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        val now = System.currentTimeMillis()
+        if (validUntil > now) {
+            val until = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(validUntil))
+            Text("Satélite baixado: vale até $until.", color = MaterialTheme.colorScheme.primary)
+        }
+        val progress = state.satelliteDownload as? DownloadState.Progress
+        if (progress != null) {
+            val fraction = if (progress.total > 0) progress.done.toFloat() / progress.total else 0f
+            Text("Baixando satélite… ${progress.done} de ${progress.total} tiles (zoom ${progress.zoom})")
+            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+            OutlinedButton(onClick = onCancel) { Text("Cancelar") }
+            return@Column
+        }
+        Text("Zoom ${OfflineMapManager.SATELLITE_MIN_ZOOM} a ${state.satelliteMaxZoom}")
+        Slider(
+            value = state.satelliteMaxZoom.toFloat(),
+            onValueChange = { onMaxZoom(it.roundToInt()) },
+            valueRange = SATELLITE_LOWEST_MAX.toFloat()..EsriImagery.MAX_ZOOM.toFloat(),
+            steps = EsriImagery.MAX_ZOOM - SATELLITE_LOWEST_MAX - 1,
+        )
+        Text(
+            "${state.satelliteTileCount} tiles · cerca de ${"%.0f".format(state.satelliteMegabytes)} MB",
+            color = if (state.satelliteTooLarge) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
+        if (state.satelliteTooLarge) {
+            Text(
+                "Área grande demais (máximo ${OfflineMapManager.MAX_SATELLITE_TILES} tiles). " +
+                    "Aproxime o mapa ou reduza o zoom máximo.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        Button(
+            onClick = onDownload,
+            enabled = state.bounds != null && !state.satelliteTooLarge && !state.downloading,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(Icons.Filled.SatelliteAlt, null)
+            Text("Baixar satélite nítido", Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+/** O zoom máximo do satélite começa em 16: menos que isso a EOX já mostra o mesmo. */
+private const val SATELLITE_LOWEST_MAX = 16
 
 @Composable
 private fun AreaRow(area: OfflineAreaEntity, onClick: () -> Unit, onDelete: () -> Unit) {

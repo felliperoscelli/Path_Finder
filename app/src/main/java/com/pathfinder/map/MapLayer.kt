@@ -16,7 +16,7 @@ enum class MapLayer(
     val offlineDownload: Boolean,
 ) {
     TOPO("Curvas de nível", "Relevo, trilhas e rios (OpenTopoMap)", offlineDownload = true),
-    SATELLITE("Satélite", "Imagem de satélite: mata, campo e clareiras (Sentinel-2)", offlineDownload = false),
+    SATELLITE("Satélite", "Imagem de satélite: mata, campo, clareiras e construções", offlineDownload = false),
     ;
 
     val tileSource: OnlineTileSourceBase
@@ -29,7 +29,8 @@ enum class MapLayer(
     val attribution: String
         get() = when (this) {
             TOPO -> "Dados: © OpenStreetMap, SRTM | Estilo: © OpenTopoMap (CC-BY-SA)"
-            SATELLITE -> SatelliteMap.ATTRIBUTION
+            SATELLITE -> if (EsriImagery.available) "${EsriImagery.ATTRIBUTION}. Fundo sem internet: ${SatelliteMap.ATTRIBUTION}"
+            else SatelliteMap.ATTRIBUTION
         }
 
     /** Imagem de satélite é escura: a atribuição sobre ela vai em branco. */
@@ -84,6 +85,10 @@ object SatelliteMap {
                 TileSourcePolicy.FLAG_USER_AGENT_NORMALIZED,
         ),
     ) {
+        // Com a Esri por cima, a linha sobre o mapa cita as duas fontes.
+        override fun getCopyrightNotice(): String =
+            if (EsriImagery.available) "${EsriImagery.SHORT_ATTRIBUTION} · EOX" else SHORT_ATTRIBUTION
+
         override fun getTileURLString(index: Long): String =
             tileUrl(MapTileIndex.getZoom(index), MapTileIndex.getX(index), MapTileIndex.getY(index))
     }

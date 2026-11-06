@@ -54,6 +54,13 @@ Sempre rodar testes + lint antes de commitar. A lógica fica em código puro e t
 - **Mapas**: o app precisa funcionar offline. Não usar tiles do Google (termos proíbem uso
   offline). Antes de adicionar um fornecedor de tiles, confirmar que os termos permitem
   download para uso offline e respeitar o limite por área (`OfflineMapManager`).
+- **Satélite da Esri** (`map/EsriImagery.kt`, `map/EsriTileProvider.kt`): chave em
+  `local.properties` (`ARCGIS_API_KEY`, fora do git; vira `BuildConfig`). Pelo contrato do
+  ArcGIS Location Platform (E204, nov/2025) os tiles só podem ficar no aparelho pelo prazo do
+  cabeçalho de cache (hoje `max-age=86400`, 24 h): nunca aplicar o "1 ano" do osmdroid a eles,
+  não repassar tiles entre celulares, manter a atribuição "Powered by Esri". Cota grátis:
+  2 milhões de tiles/mês. **Antes de publicar na Play**: termos de uso do app que obriguem os
+  usuários a seguir essas regras (cláusula 3.1 c.5) e confirmar a data de validade da chave.
 - Testes de coroutines da malha: usar o padrão `meshTest` de `MeshCoreTest` (escopo próprio
   no relógio do teste; `advanceUntilIdle` não roda o `backgroundScope`).
 
@@ -118,9 +125,10 @@ voltar à base). O app já foi instalado e funciona no celular; teste de campo c
 4. Teste de campo (`docs/teste-de-campo.md`) e ajustes a partir dos CSVs de diagnóstico.
    Primeira rodada feita (nov/2026); ajustes pedidos e **feitos**: zoom suave acima do 17,
    bandeiras de início e fim, botão Mapa abrindo o mapa em tempo real com várias trilhas ao
-   mesmo tempo, tutorial "Como usar o app" e "Número na pista" na edição do ponto. Os CSVs de
-   diagnóstico ainda não foram analisados. Mais detalhe que o zoom 17 só com outra fonte de
-   mapa (vetorial/MapLibre ou satélite comercial).
+   mesmo tempo, tutorial "Como usar o app" e "Número na pista" na edição do ponto. Dos CSVs de
+   diagnóstico, só o do Motorola foi analisado (gravação de 28 min, GPS mediana 3 m, bateria
+   ~9–11%/h); faltam os outros celulares e os testes de rede/navegação. Satélite nítido: feito
+   com a Esri (online + "Satélite nítido para hoje" por 24 h); a EOX fica por baixo, sem internet.
 5. Etapa extra (seção 9.1): internet via Firebase (envio duplo, gateway, sincronização).
    Depende de o usuário criar o projeto Firebase (`google-services.json`) e decidir sobre
    privacidade (dados de localização de menores; LGPD).

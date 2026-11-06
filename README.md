@@ -47,13 +47,17 @@ A especificação completa está em [`docs/especificacao.md`](docs/especificacao
   "Gerenciar" leva à lista de trilhas (criar, importar, apagar).
 - **Camadas** – botão de camadas: **Curvas de nível** (OpenTopoMap) ou **Satélite**
   (EOxCloudless/Sentinel-2 2024, ~10 m por pixel, uso não comercial com atribuição). A escolha
-  vale para todos os mapas. O satélite não é baixado em "Mapas offline" (os termos do serviço
-  gratuito não preveem download de áreas): sem internet ele mostra só o que já foi visto com
-  internet, guardado por 1 ano.
+  vale para todos os mapas. Com a chave da Esri (`ARCGIS_API_KEY` no `local.properties`), o
+  satélite ganha por cima a imagem nítida **Esri World Imagery** (~0,5 m): nítida com internet;
+  sem internet, a nítida vale só 24 h depois de vista ou baixada (regra da Esri) e, no resto,
+  aparece a da EOX guardada por 1 ano. Atribuição "Powered by Esri" sobre o mapa.
 - **Mapa offline** – tela "Mapas offline": posicione o mapa sobre a área do evento,
   escolha os níveis de zoom (até 17), veja a estimativa de tiles/MB e baixe. As áreas
   ficam salvas no aparelho (cache de até 2 GB, válido por 1 ano) e funcionam sem
   internet. Cada área tem limite de 20 000 tiles para respeitar o servidor do OpenTopoMap.
+- **Satélite nítido para hoje** – em "Mapas offline": baixa a imagem da Esri da área visível
+  (zoom 13 a 16–19, até 10 000 tiles, 4 conexões) para usar sem internet por 24 h. Mostra até
+  quando vale. Os tiles vencidos são apagados ao abrir o app e quando o mapa os procura.
 - **Telas**: abertura com a logo, página inicial (Mapa, Grupo, Configurações, Mensagens,
   cartão "Em andamento" e tutorial "Como usar o app"), mapa em tempo real, lista de trilhas
   (criar/apagar), mapa da trilha, mapas offline e configurações.
