@@ -14,6 +14,9 @@ import android.graphics.drawable.Drawable
 object MapIcons {
     val PIN_RED = Color.rgb(219, 68, 55)
     val PIN_GREEN = Color.rgb(46, 125, 50)
+
+    /** Pino do ponto que está sendo escolhido no mapa (antes de salvar). */
+    val PIN_PICK = Color.rgb(239, 108, 0)
     private val MY_LOCATION_BLUE = Color.rgb(26, 115, 232)
     private val SHADOW = Color.argb(90, 0, 0, 0)
 

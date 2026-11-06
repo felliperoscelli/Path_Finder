@@ -74,7 +74,9 @@ A especificação completa está em [`docs/especificacao.md`](docs/especificacao
   o app pergunta "Marcar ponto aqui?" na tela e por notificação com vibração. O ponto
   sugerido é a média das leituras enquanto parado, mais precisa que uma leitura isolada.
 - **Pontos manuais**: "Marcar ponto" usa a posição atual do GPS; tocar e segurar no mapa
-  marca um ponto em qualquer lugar (útil para planejar a pista em casa).
+  marca um ponto em qualquer lugar (útil para planejar a pista em casa): primeiro aparece um
+  pino laranja (com vibração) e um cartão com as coordenadas e a distância até o último ponto;
+  o pino pode ser arrastado, e só "Adicionar ponto" abre o formulário. "Voltar" cancela.
 - **Cada ponto guarda**: lat/lon, UTM (zona, banda, E, N), azimute verdadeiro e magnético
   e distância desde o ponto anterior, nome, observações e foto opcional (câmera do aparelho).
   O diálogo mostra esses valores antes de salvar.

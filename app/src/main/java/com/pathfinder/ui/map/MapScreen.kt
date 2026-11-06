@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -63,6 +64,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pathfinder.data.db.TrailWithPoints
 import com.pathfinder.data.db.isBase
 import com.pathfinder.geo.Formats
+import com.pathfinder.geo.Geodesy
+import com.pathfinder.geo.LatLon
+import com.pathfinder.geo.Utm
+import com.pathfinder.data.db.TrailPointEntity
+import com.pathfinder.ui.components.MapIcons
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import org.osmdroid.views.overlay.Marker
 import com.pathfinder.navigation.NavigationRuntime
 import com.pathfinder.recording.RecordingSession
 import com.pathfinder.recording.RecordingState
@@ -151,9 +161,43 @@ fun MapScreen(
         if (!permission.granted) permission.request()
     }
 
+    // Toque longo no mapa: primeiro um pino laranja onde a pessoa tocou (dá para arrastar);
+    // só depois de confirmar abre o formulário do ponto, que cobre o mapa.
+    var picked by rememberSaveable { mutableStateOf<Pair<Double, Double>?>(null) }
+    val haptic = LocalHapticFeedback.current
+    val pickMarker = remember(mapView) {
+        Marker(mapView).apply {
+            icon = MapIcons.pin(mapView.context, "+", MapIcons.PIN_PICK)
+            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            isDraggable = true
+            setOnMarkerClickListener { _, _ -> true }
+            setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
+                override fun onMarkerDragStart(marker: Marker) = Unit
+                override fun onMarkerDrag(marker: Marker) = Unit
+                override fun onMarkerDragEnd(marker: Marker) {
+                    picked = marker.position.latitude to marker.position.longitude
+                }
+            })
+        }
+    }
+    LaunchedEffect(picked) {
+        val p = picked
+        if (p == null) {
+            mapView.overlays.remove(pickMarker)
+        } else {
+            pickMarker.position = GeoPoint(p.first, p.second)
+            if (pickMarker !in mapView.overlays) mapView.overlays.add(pickMarker)
+        }
+        mapView.invalidate()
+    }
+    BackHandler(enabled = picked != null) { picked = null }
+
     if (trailId != null) {
         MapLongPress(mapView) { p ->
-            draft = PointDraft(p.latitude, p.longitude, null, "Posição escolhida no mapa")
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            picked = p.latitude to p.longitude
+            // Centraliza o pino para o cartão de baixo não cobri-lo.
+            mapView.controller.animateTo(p)
         }
     }
 
@@ -235,6 +279,20 @@ fun MapScreen(
                     )
                 }
             }
+            picked?.let { (lat, lon) ->
+                PickCard(
+                    latitude = lat,
+                    longitude = lon,
+                    format = format,
+                    lastPoint = trail?.orderedPoints?.lastOrNull(),
+                    onAdd = {
+                        draft = PointDraft(lat, lon, null, "Posição escolhida no mapa")
+                        picked = null
+                    },
+                    onCancel = { picked = null },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+                )
+            }
         }
     }
 
@@ -314,6 +372,42 @@ fun MapScreen(
     }
 }
 
+/** Confirmação do ponto escolhido com toque longo: onde fica e a que distância do último ponto. */
+@Composable
+private fun PickCard(
+    latitude: Double,
+    longitude: Double,
+    format: CoordinateFormat,
+    lastPoint: TrailPointEntity?,
+    onAdd: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Novo ponto aqui?", style = MaterialTheme.typography.titleMedium)
+            val utm = Utm.fromLatLon(latitude, longitude)?.let(Formats::utm)
+            Text(Formats.coordinate(format, latitude, longitude, utm), style = MaterialTheme.typography.bodyMedium)
+            if (lastPoint != null) {
+                val meters = Geodesy.distance(LatLon(lastPoint.latitude, lastPoint.longitude), LatLon(latitude, longitude))
+                Text(
+                    "A ${Formats.distance(meters)} do ponto ${lastPoint.sequence + 1} (${lastPoint.name})",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Text(
+                "Toque e segure o pino laranja para arrastá-lo, ou toque e segure em outro lugar do mapa.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                TextButton(onClick = onCancel) { Text("Cancelar") }
+                Button(onClick = onAdd) { Text("Adicionar ponto") }
+            }
+        }
+    }
+}
+
 @Composable
 private fun RecordingPanel(
     trail: TrailWithPoints,
@@ -347,14 +441,14 @@ private fun RecordingPanel(
                 val fix = recording.lastFix
                 Text(
                     (if (fix != null && fix.hasAccuracy()) "GPS ±${fix.accuracy.roundToInt()} m" else "Aguardando GPS…") +
-                        " · ${recording.trackPoints} amostras · ${points.size} pontos · ${Formats.distance(total)}",
+                        " · ${recording.trackPoints} amostras · ${if (points.size == 1) "1 ponto" else "${points.size} pontos"} · ${Formats.distance(total)}",
                     style = MaterialTheme.typography.bodySmall,
                 )
             } else {
                 Text(
                     if (recording.isRecording) "Outra trilha está sendo gravada"
                     else if (navigating) "Navegação em andamento: encerre-a para gravar"
-                    else "${points.size} pontos · ${Formats.distance(total)}",
+                    else "${if (points.size == 1) "1 ponto" else "${points.size} pontos"} · ${Formats.distance(total)}",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(

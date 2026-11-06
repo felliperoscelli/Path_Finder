@@ -59,7 +59,8 @@ object TutorialContent {
             listOf(
                 "No Mapa, toque em Trilhas → Gerenciar → Nova trilha (ou importe um arquivo .gpx ou .json pelo menu ⋮).",
                 "No mapa da trilha, \"Gravar\" registra o caminho pelo GPS enquanto você anda. Quando você para, o app pergunta \"Marcar ponto aqui?\".",
-                "Também dá para marcar um ponto na posição atual, tocar e segurar no mapa para pôr um ponto em qualquer lugar, ou digitar as coordenadas (UTM ou latitude/longitude).",
+                "\"Marcar ponto\" usa a posição atual do GPS. O botão de teclado deixa digitar as coordenadas (UTM ou latitude/longitude).",
+                "Para pôr um ponto em qualquer lugar, toque e segure no mapa: aparece um pino laranja com as coordenadas e a distância até o último ponto. Toque e segure o pino para arrastá-lo e, quando estiver no lugar certo, toque em \"Adicionar ponto\".",
             ),
         ),
         TutorialPage(
