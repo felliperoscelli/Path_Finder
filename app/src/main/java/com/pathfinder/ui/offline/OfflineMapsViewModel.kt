@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pathfinder.data.OfflineAreaRepository
+import com.pathfinder.data.TrailRepository
 import com.pathfinder.data.db.OfflineAreaEntity
+import com.pathfinder.data.db.TrailSummary
+import com.pathfinder.data.db.TrailWithPoints
 import com.pathfinder.data.settings.SettingsRepository
 import com.pathfinder.map.DownloadState
 import com.pathfinder.map.EsriImagery
@@ -14,11 +17,14 @@ import com.pathfinder.map.OfflineMapManager
 import com.pathfinder.map.TileMath
 import com.pathfinder.map.TopoMap
 import com.pathfinder.ui.appContainer
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -47,11 +53,29 @@ data class OfflineUiState(
     val downloading: Boolean = download is DownloadState.Progress || satelliteDownload is DownloadState.Progress
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class OfflineMapsViewModel(
     private val areas: OfflineAreaRepository,
     private val manager: OfflineMapManager,
     private val settings: SettingsRepository,
+    trails: TrailRepository,
 ) : ViewModel() {
+
+    /** Trilhas com pontos, para enquadrar a área a baixar. */
+    val trailList: StateFlow<List<TrailSummary>> = trails.observeTrails()
+        .map { list -> list.filter { it.pointCount > 0 } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val focusedTrailId = MutableStateFlow<Long?>(null)
+
+    /** Trilha escolhida para enquadrar e desenhar no mapa (null = nenhuma). */
+    val focusedTrail: StateFlow<TrailWithPoints?> = focusedTrailId
+        .flatMapLatest { id -> if (id == null) flowOf(null) else trails.observeTrail(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun focusTrail(id: Long?) {
+        focusedTrailId.value = id
+    }
 
     private val _state = MutableStateFlow(OfflineUiState())
     val state: StateFlow<OfflineUiState> = _state.asStateFlow()
@@ -167,6 +191,6 @@ fun OfflineAreaEntity.bounds() = GeoBounds(north, south, east, west)
 val OfflineMapsViewModelFactory = viewModelFactory {
     initializer {
         val c = appContainer()
-        OfflineMapsViewModel(c.offlineAreaRepository, c.offlineMapManager, c.settingsRepository)
+        OfflineMapsViewModel(c.offlineAreaRepository, c.offlineMapManager, c.settingsRepository, c.trailRepository)
     }
 }

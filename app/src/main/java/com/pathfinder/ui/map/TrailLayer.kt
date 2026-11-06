@@ -158,8 +158,11 @@ class TrailLayer(
     val geoPoints: List<GeoPoint>
         get() = shownPoints.orEmpty().map { GeoPoint(it.latitude, it.longitude) } + trackLine.points
 
-    /** Ajusta o enquadramento para mostrar a trilha e o percurso inteiros. */
-    fun zoomToTrail() = zoomTo(mapView, geoPoints)
+    /**
+     * Ajusta o enquadramento para mostrar a trilha e o percurso inteiros. [scale] > 1 deixa
+     * folga em volta (ex.: 1,6 = área 60% maior que a trilha).
+     */
+    fun zoomToTrail(scale: Float = 1f) = zoomTo(mapView, geoPoints, scale)
 
     /** Pino com o número do ponto na trilha (1, 2, 3…). */
     private fun pinIcon(index: Int, color: Int) = MapIcons.pin(mapView.context, "${index + 1}", color)
@@ -171,14 +174,15 @@ class TrailLayer(
 
     companion object {
         /** Enquadra [geo] no mapa (um ponto só: zoom 16 centrado nele). */
-        fun zoomTo(mapView: MapView, geo: List<GeoPoint>) {
+        fun zoomTo(mapView: MapView, geo: List<GeoPoint>, scale: Float = 1f) {
             if (geo.isEmpty()) return
             mapView.post {
                 if (geo.size == 1) {
                     mapView.controller.setZoom(16.0)
                     mapView.controller.setCenter(geo.first())
                 } else {
-                    mapView.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(geo), false, 80)
+                    val box = BoundingBox.fromGeoPointsSafe(geo)
+                    mapView.zoomToBoundingBox(if (scale > 1f) box.increaseByScale(scale) else box, false, 80)
                 }
             }
         }

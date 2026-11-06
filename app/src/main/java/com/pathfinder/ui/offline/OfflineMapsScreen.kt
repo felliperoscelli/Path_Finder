@@ -10,16 +10,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,6 +39,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -40,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,14 +59,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pathfinder.data.db.OfflineAreaEntity
+import com.pathfinder.data.db.TrailSummary
 import com.pathfinder.map.DownloadState
 import com.pathfinder.map.MapLayer
 import com.pathfinder.map.EsriImagery
 import com.pathfinder.map.OfflineMapManager
 import com.pathfinder.map.TopoMap
 import com.pathfinder.ui.components.TopoMap
+import com.pathfinder.ui.components.centerOnMe
+import com.pathfinder.ui.components.rememberLocationPermission
+import com.pathfinder.ui.components.rememberMyLocationOverlay
 import com.pathfinder.ui.components.VisibleBoundsListener
 import com.pathfinder.ui.components.rememberTopoMapView
+import com.pathfinder.ui.map.TrailLayer
+import kotlinx.coroutines.launch
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -80,9 +96,29 @@ fun OfflineMapsScreen(
     val mapView = rememberTopoMapView(fixedLayer = MapLayer.TOPO)
     val areaLayer = remember(mapView) { AreaLayer(mapView) }
     var areaName by rememberSaveable { mutableStateOf("") }
+    val trails by viewModel.trailList.collectAsStateWithLifecycle()
+    val focusedTrail by viewModel.focusedTrail.collectAsStateWithLifecycle()
+    val trailLayer = remember(mapView) { TrailLayer(mapView, onPointClick = {}, onPointMoved = { _, _ -> }) }
+    val permission = rememberLocationPermission()
+    val myLocation = rememberMyLocationOverlay(mapView, permission.granted)
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     VisibleBoundsListener(mapView) { bounds, _ -> viewModel.onVisibleBoundsChanged(bounds) }
     LaunchedEffect(areas) { areaLayer.show(areas) }
+    // Trilha escolhida: desenha e enquadra (a área visível é a que será baixada).
+    LaunchedEffect(focusedTrail) {
+        val points = focusedTrail?.orderedPoints
+        if (points.isNullOrEmpty()) {
+            trailLayer.remove()
+        } else {
+            myLocation?.disableFollowLocation()
+            trailLayer.showPoints(points)
+            // Folga em volta: os botões ficam em cima do mapa e a área baixada cobre o entorno.
+            trailLayer.zoomToTrail(scale = 1.6f)
+            if (areaName.isBlank()) areaName = focusedTrail?.trail?.name.orEmpty()
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -93,11 +129,26 @@ fun OfflineMapsScreen(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             // O mapa (osmdroid) desenha além da própria borda: recorta, e a lista tem fundo.
             Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
                 TopoMap(mapView, Modifier.fillMaxSize())
+                FramingButtons(
+                    trails = trails,
+                    selectedTrailId = focusedTrail?.trail?.id,
+                    onTrail = viewModel::focusTrail,
+                    onMyLocation = {
+                        when {
+                            !permission.granted -> permission.request()
+                            myLocation?.centerOnMe(mapView) != true -> scope.launch {
+                                snackbar.showSnackbar("Aguardando sinal do GPS…")
+                            }
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                )
             }
             LazyColumn(Modifier.fillMaxWidth().weight(1f).background(MaterialTheme.colorScheme.surface)) {
                 item {
@@ -162,7 +213,7 @@ private fun DownloadPanel(
 ) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            "Posicione o mapa sobre a área do evento e baixe enquanto houver internet.",
+            "Enquadre a área do evento (botões \"Trilha\" e \"Minha posição\" no mapa) e baixe enquanto houver internet.",
             style = MaterialTheme.typography.bodyMedium,
         )
         val progress = state.download as? DownloadState.Progress
@@ -216,6 +267,48 @@ private fun DownloadPanel(
 }
 
 /**
+ * Atalhos para enquadrar a área a baixar: a posição do usuário ou uma trilha inteira (com os
+ * pontos desenhados), em vez de procurar a região arrastando o mapa.
+ */
+@Composable
+private fun FramingButtons(
+    trails: List<TrailSummary>,
+    selectedTrailId: Long?,
+    onTrail: (Long?) -> Unit,
+    onMyLocation: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilledTonalButton(onClick = onMyLocation) {
+            Icon(Icons.Filled.MyLocation, null, Modifier.size(18.dp))
+            Text("Minha posição", Modifier.padding(start = 6.dp))
+        }
+        Box {
+            FilledTonalButton(onClick = { menu = true }) {
+                Icon(Icons.Filled.Route, null, Modifier.size(18.dp))
+                Text("Trilha", Modifier.padding(start = 6.dp))
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                if (trails.isEmpty()) {
+                    DropdownMenuItem(text = { Text("Nenhuma trilha com pontos") }, onClick = { menu = false }, enabled = false)
+                }
+                trails.forEach { t ->
+                    DropdownMenuItem(
+                        text = { Text(t.trail.name) },
+                        leadingIcon = if (t.trail.id == selectedTrailId) ({ Icon(Icons.Filled.Check, null) }) else null,
+                        onClick = { menu = false; onTrail(t.trail.id) },
+                    )
+                }
+                if (selectedTrailId != null) {
+                    DropdownMenuItem(text = { Text("Esconder a trilha") }, onClick = { menu = false; onTrail(null) })
+                }
+            }
+        }
+    }
+}
+
+/**
  * Satélite nítido da Esri para o dia do evento: a Esri só permite guardar por 24 h, então ele
  * é baixado separado das curvas de nível e com o prazo à vista.
  */
@@ -244,7 +337,7 @@ private fun SharpSatellitePanel(
         val now = System.currentTimeMillis()
         if (validUntil > now) {
             val until = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(validUntil))
-            Text("Satélite baixado: vale até $until.", color = MaterialTheme.colorScheme.primary)
+            Text("Último satélite baixado: vale até $until.", color = MaterialTheme.colorScheme.primary)
         }
         val progress = state.satelliteDownload as? DownloadState.Progress
         if (progress != null) {

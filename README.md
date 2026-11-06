@@ -58,6 +58,8 @@ A especificação completa está em [`docs/especificacao.md`](docs/especificacao
 - **Satélite nítido para hoje** – em "Mapas offline": baixa a imagem da Esri da área visível
   (zoom 13 a 16–19, até 10 000 tiles, 4 conexões) para usar sem internet por 24 h. Mostra até
   quando vale. Os tiles vencidos são apagados ao abrir o app e quando o mapa os procura.
+  Botões "Minha posição" e "Trilha" no mapa enquadram a área (a trilha aparece desenhada,
+  com folga em volta) e preenchem o nome da área.
 - **Telas**: abertura com a logo, página inicial (Mapa, Grupo, Configurações, Mensagens,
   cartão "Em andamento" e tutorial "Como usar o app"), mapa em tempo real, lista de trilhas
   (criar/apagar), mapa da trilha, mapas offline e configurações.
