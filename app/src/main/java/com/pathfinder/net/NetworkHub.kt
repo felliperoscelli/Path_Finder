@@ -131,6 +131,27 @@ class NetworkHub(
         scope.launch { mesh.originate(body, priority) }
     }
 
+    /** Posição deste aparelho fora da navegação (a navegação manda a sua, com o progresso). */
+    fun publishMyPosition(location: Location, batteryPercent: Int?) {
+        if (NavigationRuntime.state.value.isActive) return
+        publish(
+            PositionUpdate(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                accuracyMeters = if (location.hasAccuracy()) location.accuracy else null,
+                time = location.time,
+                trailUuid = "",
+                trailName = "",
+                groupName = myGroup().orEmpty(),
+                monitorName = me.userName.ifBlank { "Sem nome" },
+                nextIndex = 0,
+                totalPoints = 0,
+                batteryPercent = batteryPercent,
+            ),
+            Priority.POSITION,
+        )
+    }
+
     /**
      * Envia a trilha a todos; retorna quantos aparelhos estão conectados agora
      * (os outros recebem quando se conectarem, direto ou por repasse).

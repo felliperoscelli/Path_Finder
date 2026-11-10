@@ -90,6 +90,7 @@ object TutorialContent {
             listOf(
                 "Em Grupo, ligue a rede local: os celulares se conectam sem internet, com alcance de 100 a 200 m em campo aberto (menos na mata).",
                 "Use o mesmo código do evento em todos os celulares (Configurações → Evento).",
+                "Com a rede ligada, cada celular manda a sua posição para os outros, mesmo sem seguir uma trilha: no Mapa, quem está navegando aparece com a cor da situação e quem não está aparece em azul (\"Sem trilha\").",
                 "As mensagens passam de celular em celular e ficam guardadas até alguém chegar perto, então quem está longe também recebe.",
                 "Repetidor: um celular deixado no meio da pista, ligado a um power bank, só para repassar as mensagens.",
             ),

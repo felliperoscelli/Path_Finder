@@ -26,7 +26,12 @@ data class MonitorInfo(
     val returningToBase: Boolean = false,
     /** O monitor encerrou a navegação. */
     val ended: Boolean = false,
-)
+) {
+    /** Está navegando uma trilha (senão, só compartilha a posição com a rede ligada). */
+    val onTrail: Boolean get() = !trailUuid.isNullOrEmpty()
+
+    val title: String get() = if (groupName.isBlank()) monitorName else "$groupName · $monitorName"
+}
 
 /** Situações vigiadas pelo coordenador, além dos alertas enviados pelos monitores. */
 enum class WatchKind {
@@ -96,7 +101,7 @@ object MonitorBoard {
      */
     fun watch(state: BoardState, now: Long, noSignalMillis: Long): Pair<BoardState, List<Pair<String, WatchKind>>> {
         val raised = mutableListOf<Pair<String, WatchKind>>()
-        val watch = state.monitors.values.filterNot { it.ended }.associate { m ->
+        val watch = state.monitors.values.filter { it.onTrail && !it.ended }.associate { m ->
             val kinds = buildSet {
                 if (now - m.receivedAt > noSignalMillis) add(WatchKind.NO_SIGNAL)
                 if (m.deadlineAt != null && now >= m.deadlineAt && !m.finished) add(WatchKind.OVERDUE)

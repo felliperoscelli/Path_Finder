@@ -10,6 +10,8 @@ import com.pathfinder.data.db.TrailWithPoints
 import com.pathfinder.data.settings.SettingsRepository
 import com.pathfinder.data.settings.UserRole
 import com.pathfinder.map.TrailColors
+import com.pathfinder.net.BoardState
+import com.pathfinder.net.NetworkHub
 import com.pathfinder.ui.appContainer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +28,7 @@ import kotlinx.coroutines.launch
 class LiveMapViewModel(
     private val trails: TrailRepository,
     private val settings: SettingsRepository,
+    hub: NetworkHub,
 ) : ViewModel() {
     val trailList: StateFlow<List<TrailSummary>?> = trails.observeTrails()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -45,6 +48,9 @@ class LiveMapViewModel(
             else combine(ids.sorted().map { trails.observeTrail(it) }) { all -> all.filterNotNull() }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Posições recebidas pela rede (quem está com a rede ligada, navegando ou não). */
+    val board: StateFlow<BoardState> = hub.board
 
     val role: StateFlow<UserRole?> = settings.settings.map { it.role }.distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -71,7 +77,7 @@ class LiveMapViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val c = appContainer()
-                LiveMapViewModel(c.trailRepository, c.settingsRepository)
+                LiveMapViewModel(c.trailRepository, c.settingsRepository, c.networkHub)
             }
         }
     }

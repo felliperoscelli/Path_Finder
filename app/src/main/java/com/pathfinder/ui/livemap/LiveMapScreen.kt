@@ -49,6 +49,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +73,8 @@ import com.pathfinder.ui.components.rememberMyLocationOverlay
 import com.pathfinder.ui.components.rememberTopoMapView
 import com.pathfinder.ui.map.TrailLayer
 import com.pathfinder.recording.RecordingSession
+import com.pathfinder.ui.dashboard.GroupMarkers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Ponto tocado no mapa: de qual trilha e qual ponto. */
@@ -101,6 +104,9 @@ fun LiveMapScreen(
     val visibleTrails by viewModel.visibleTrails.collectAsStateWithLifecycle()
     val colors by viewModel.colors.collectAsStateWithLifecycle()
     val role by viewModel.role.collectAsStateWithLifecycle()
+    val board by viewModel.board.collectAsStateWithLifecycle()
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(5_000); now = System.currentTimeMillis() } }
     val mapView = rememberTopoMapView()
     val permission = rememberLocationPermission()
     val myLocation = rememberMyLocationOverlay(mapView, permission.granted)
@@ -124,6 +130,8 @@ fun LiveMapScreen(
             mapView.post { if (mapView.zoomLevelDouble < FOLLOW_ZOOM) mapView.controller.setZoom(FOLLOW_ZOOM) }
         }
     }
+
+    GroupMarkers(mapView, board, now)
 
     LaunchedEffect(visibleTrails, colors, role) {
         val shown = visibleTrails.associateBy { it.trail.id }

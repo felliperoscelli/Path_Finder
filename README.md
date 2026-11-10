@@ -202,6 +202,12 @@ Observação: a rede aceita qualquer aparelho com o Path Finder e a rede ligada 
   vermelho fora da rota, cinza sem notícias há mais de 3 min. Tocar no ícone mostra o
   monitor, o último ponto alcançado e há quanto tempo veio a última atualização. Embaixo,
   a lista de grupos com progresso; tocar centraliza o mapa.
+- **Posição de todos em tempo real**: com a rede ligada, o `MeshService` lê o GPS e manda a
+  posição do aparelho a cada "Intervalo de envio de posição", mesmo sem navegar (a
+  navegação continua mandando a sua, com o progresso). Quem não segue trilha aparece em azul
+  ("Sem trilha") no painel, na tela Rede local e no **Mapa** (todos os perfis), e some do mapa
+  depois de 15 min sem notícias. Essas posições não disparam alarmes de "sem notícias" nem
+  de bateria. Hoje vai só pela malha; pela internet entra com o Firebase (etapa 9.1).
 - **Alertas no topo do painel**, com som e vibração: emergências e grupos fora da rota,
   com grupo, última posição e tempo fora da rota. Botões: ver no mapa, **responder**
   (respostas rápidas como "Recebido! Aguardem, resgate a caminho" ou texto livre, enviadas

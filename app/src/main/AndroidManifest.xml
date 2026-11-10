@@ -60,7 +60,7 @@
         <service
             android:name=".net.MeshService"
             android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
+            android:foregroundServiceType="connectedDevice|location" />
 
         <!-- Fotos dos pontos tiradas com o app de câmera -->
         <provider

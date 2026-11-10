@@ -166,11 +166,11 @@ fun NetworkScreen(onBack: () -> Unit) {
             }
 
             if (board.monitors.isNotEmpty() || settings?.role == UserRole.COORDINATOR) {
-                item { Section("Grupos em navegação") }
+                item { Section("Posições recebidas") }
                 if (board.monitors.isEmpty()) {
                     item {
                         Text(
-                            "As posições dos monitores aparecem aqui quando eles estiverem navegando com a rede ligada.",
+                            "Aparece aqui a posição de quem estiver com a rede ligada, navegando ou não.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -231,15 +231,18 @@ private fun MonitorRow(m: MonitorInfo, now: Long) {
     val color = when {
         m.alarm -> Color(0xFFC62828)
         m.offRouteSince != null -> Color(0xFFEF6C00)
+        !m.onTrail -> Color(0xFF1565C0)
         else -> Color(0xFF2E7D32)
     }
     ListItem(
         leadingContent = { Icon(Icons.Filled.Groups, null, tint = color) },
-        headlineContent = { Text("${m.groupName} · ${m.monitorName}") },
+        headlineContent = { Text(m.title) },
         supportingContent = {
             Column {
                 val progress = if (m.finished) "pista concluída" else "próximo ${m.nextIndex + 1} de ${m.totalPoints}"
-                Text("${m.trailName} · $progress" + (m.lastReachedName?.let { " · último: $it" } ?: ""))
+                if (m.onTrail) {
+                    Text("${m.trailName} · $progress" + (m.lastReachedName?.let { " · último: $it" } ?: ""))
+                }
                 Text(
                     "Atualizado há ${minutes(now - m.receivedAt)}" +
                         (m.distanceToRouteMeters?.let { " · ${Formats.distance(it)} da rota" } ?: "") +
@@ -253,6 +256,7 @@ private fun MonitorRow(m: MonitorInfo, now: Long) {
                 when {
                     m.alarm -> "FORA DA ROTA"
                     m.offRouteSince != null -> "Afastado"
+                    !m.onTrail -> "Sem trilha"
                     else -> "Na rota"
                 },
                 color = color,

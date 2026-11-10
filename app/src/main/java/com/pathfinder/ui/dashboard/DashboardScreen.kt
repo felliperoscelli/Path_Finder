@@ -103,9 +103,14 @@ import org.osmdroid.views.overlay.Marker
 private val OnRoute = Color(0xFF2E7D32)
 private val Warning = Color(0xFFEF6C00)
 private val Stale = Color(0xFF757575)
+/** Quem está com a rede ligada mas sem navegar uma trilha. */
+private val Sharing = Color(0xFF1565C0)
 
 /** Sem notícias há mais que isso, o grupo aparece em cinza. */
 private const val STALE_MS = 3 * 60_000L
+
+/** Posição sem trilha: some do mapa depois disso (o mesmo prazo da malha para posições). */
+private const val SHARING_HIDE_MS = 15 * 60_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModel(
@@ -337,7 +342,7 @@ private fun AlertsArea(
         }
         watched.forEach { (device, kinds) ->
             val m = board.monitors.getValue(device)
-            val who = "${m.groupName} · ${m.monitorName}"
+            val who = m.title
             kinds.sortedBy { it.ordinal }.forEach { kind ->
                 val (title, details, color) = when (kind) {
                     WatchKind.NO_SIGNAL -> Triple(
@@ -433,7 +438,7 @@ private fun GroupList(board: BoardState, now: Long, onSelect: (MonitorInfo) -> U
         ) {
             if (board.monitors.isEmpty()) {
                 Text(
-                    "Nenhum grupo enviou posição ainda. Os grupos aparecem aqui quando os monitores navegarem com a rede ligada.",
+                    "Ninguém enviou posição ainda. Aparece aqui quem estiver com a rede ligada (Grupo → Rede local), navegando ou não.",
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -446,10 +451,9 @@ private fun GroupList(board: BoardState, now: Long, onSelect: (MonitorInfo) -> U
                 ) {
                     Box(Modifier.size(14.dp).clip(CircleShape).background(statusColor(m, now)))
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text("${m.groupName} · ${m.monitorName}", fontWeight = FontWeight.SemiBold)
-                        val progress = if (m.finished) "concluiu" else "${m.nextIndex}/${m.totalPoints} pontos"
+                        Text(m.title, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Último: ${m.lastReachedName ?: "—"} · $progress · há ${elapsed(now - m.receivedAt)}" +
+                            "${progressText(m)} · há ${elapsed(now - m.receivedAt)}" +
                                 (m.batteryPercent?.let { " · bateria $it%" } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                         )
@@ -459,6 +463,7 @@ private fun GroupList(board: BoardState, now: Long, onSelect: (MonitorInfo) -> U
                             m.ended -> "Encerrou"
                             m.alarm -> "FORA"
                             now - m.receivedAt > STALE_MS -> "Sem sinal"
+                            !m.onTrail -> "Sem trilha"
                             m.returningToBase -> "Voltando"
                             m.offRouteSince != null -> "Afastado"
                             else -> "Na rota"
@@ -472,15 +477,25 @@ private fun GroupList(board: BoardState, now: Long, onSelect: (MonitorInfo) -> U
     }
 }
 
-/** Ícone de cada grupo no mapa, com nome e cor do estado. */
+private fun progressText(m: MonitorInfo) = when {
+    !m.onTrail -> "Sem trilha"
+    m.finished -> "Último: ${m.lastReachedName ?: "—"} · concluiu"
+    else -> "Último: ${m.lastReachedName ?: "—"} · ${m.nextIndex}/${m.totalPoints} pontos"
+}
+
+/**
+ * Ícone de cada grupo no mapa, com nome e cor do estado (painel e mapa em tempo real).
+ * Quem só compartilha a posição some depois de [SHARING_HIDE_MS] sem notícias.
+ */
 @Composable
-private fun GroupMarkers(mapView: MapView, board: BoardState, now: Long) {
+fun GroupMarkers(mapView: MapView, board: BoardState, now: Long) {
     val context = LocalContext.current
     val markers = remember(mapView) { mutableMapOf<String, Marker>() }
     LaunchedEffect(board, now) {
-        val ids = board.monitors.keys
+        val shown = board.monitors.values.filter { it.onTrail || now - it.receivedAt <= SHARING_HIDE_MS }
+        val ids = shown.map { it.deviceId }.toSet()
         markers.keys.filter { it !in ids }.forEach { mapView.overlays.remove(markers.remove(it)) }
-        board.monitors.values.forEach { m ->
+        shown.forEach { m ->
             val marker = markers.getOrPut(m.deviceId) {
                 Marker(mapView).apply {
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
@@ -488,9 +503,9 @@ private fun GroupMarkers(mapView: MapView, board: BoardState, now: Long) {
                 }
             }
             marker.position = GeoPoint(m.latitude, m.longitude)
-            marker.icon = GroupMarkerIcon.create(context, m.groupName, statusColor(m, now).toArgb())
-            marker.title = "${m.groupName} · ${m.monitorName}"
-            marker.snippet = "Último ponto: ${m.lastReachedName ?: "—"} · há ${elapsed(now - m.receivedAt)}" +
+            marker.icon = GroupMarkerIcon.create(context, m.groupName.ifBlank { m.monitorName }, statusColor(m, now).toArgb())
+            marker.title = m.title
+            marker.snippet = "${progressText(m)} · há ${elapsed(now - m.receivedAt)}" +
                 (m.distanceToRouteMeters?.let { " · ${Formats.distance(it)} da rota" } ?: "") +
                 (m.batteryPercent?.let { " · bateria $it%" } ?: "")
         }
@@ -505,6 +520,7 @@ private fun statusColor(m: MonitorInfo, now: Long) = when {
     m.alarm -> EmergencyRed
     m.ended || now - m.receivedAt > STALE_MS -> Stale
     m.offRouteSince != null -> Warning
+    !m.onTrail -> Sharing
     else -> OnRoute
 }
 

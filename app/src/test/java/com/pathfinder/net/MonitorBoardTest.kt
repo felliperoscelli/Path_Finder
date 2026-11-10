@@ -108,4 +108,14 @@ class WatchdogTest {
         assertTrue(s.monitors.getValue("d1").ended)
         assertTrue(MonitorBoard.watch(s, 100 * min, 10 * min).second.isEmpty())
     }
+
+    @Test fun positionWithoutTrailIsShownButNotWatched() {
+        val free = PositionUpdate(-17.7, -48.6, 5f, 0, "", "", "", "Ana", 0, 0, batteryPercent = 5)
+        val s = MonitorBoard.reduce(BoardState(), env(free, 0), now = 0)
+        val m = s.monitors.getValue("d1")
+        assertFalse(m.onTrail)
+        assertEquals("Ana", m.title)
+        // Desligar a rede ou ficar com bateria baixa sem navegar não toca alarme no coordenador.
+        assertTrue(MonitorBoard.watch(s, 100 * min, 10 * min).second.isEmpty())
+    }
 }

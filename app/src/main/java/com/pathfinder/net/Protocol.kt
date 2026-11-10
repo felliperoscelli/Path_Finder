@@ -47,7 +47,10 @@ sealed interface Body
 @SerialName("trail")
 data class TrailShare(val trail: TrailPackage) : Body
 
-/** Monitor → coordenador: posição e progresso, a cada intervalo configurado. */
+/**
+ * Posição e progresso, a cada intervalo configurado. Sem navegação, [trailUuid] vem vazio:
+ * é só a posição de quem está com a rede ligada.
+ */
 @Serializable
 @SerialName("position")
 data class PositionUpdate(
