@@ -1,6 +1,9 @@
 package com.pathfinder.net
 
+import kotlinx.serialization.Serializable
+
 /** Última situação conhecida de um monitor, vista pelo coordenador. */
+@Serializable
 data class MonitorInfo(
     val deviceId: String,
     val monitorName: String,

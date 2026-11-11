@@ -22,7 +22,8 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.pathfinder"
+        // Identidade na Play e no Firebase: não mudar depois de publicar (o código continua em com.pathfinder).
+        applicationId = "com.apppathfindergps"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

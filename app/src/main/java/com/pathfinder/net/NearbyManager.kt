@@ -1,7 +1,9 @@
 package com.pathfinder.net
 
 import android.content.Context
+import android.location.LocationManager
 import android.util.Log
+import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.AdvertisingOptions
 import com.google.android.gms.nearby.connection.ConnectionInfo
@@ -66,7 +68,7 @@ sealed interface TransportEvent {
  * mensagens ficam na malha ([MeshCore]).
  */
 class NearbyManager(
-    context: Context,
+    private val context: Context,
     private val identity: DeviceIdentity,
     private val scope: CoroutineScope,
 ) : MeshTransport {
@@ -240,7 +242,11 @@ class NearbyManager(
 
     private fun fail(message: String, e: Exception) {
         Log.w(TAG, message, e)
-        _state.update { it.copy(error = "$message: ${e.message}") }
+        // Com a localização do Android desligada, a Nearby acusa "falta de permissão" (8034).
+        val locationOff = context.getSystemService(LocationManager::class.java)
+            ?.let { !LocationManagerCompat.isLocationEnabled(it) } == true
+        val text = if (locationOff) "Ligue a localização do celular (barra de cima) e religue a rede." else "$message: ${e.message}"
+        _state.update { it.copy(error = text) }
     }
 
     companion object {

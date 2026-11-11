@@ -2,6 +2,11 @@ package com.pathfinder.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import com.pathfinder.ui.welcome.Terms
+import com.pathfinder.ui.welcome.TermsText
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -210,6 +215,27 @@ private fun SettingsContent(
                     shape = SegmentedButtonDefaults.itemShape(i, CoordinateFormat.entries.size),
                 ) { Text(format.label, maxLines = 1) }
             }
+        }
+
+        HorizontalDivider()
+        Section("Termos e privacidade")
+        if (s.acceptedTermsAt > 0) {
+            Text(
+                "Aceitos em " + SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("pt", "BR")).format(Date(s.acceptedTermsAt)),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        var reading by remember { mutableStateOf<List<String>?>(null) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { reading = Terms.termsOfUse }) { Text("Termos de uso") }
+            OutlinedButton(onClick = { reading = Terms.privacyPolicy }) { Text("Privacidade") }
+        }
+        reading?.let { text ->
+            AlertDialog(
+                onDismissRequest = { reading = null },
+                text = { TermsText(text) },
+                confirmButton = { TextButton(onClick = { reading = null }) { Text("Fechar") } },
+            )
         }
     }
 }

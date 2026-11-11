@@ -93,5 +93,17 @@ object Migrations {
         "ALTER TABLE `navigation_sessions` ADD COLUMN `remoteDevice` TEXT",
     )
 
-    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    /** v7: última posição conhecida de cada aparelho no painel (sobrevive ao fechamento do app). */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            SQL_6_7.forEach(db::execSQL)
+        }
+    }
+
+    internal val SQL_6_7 = listOf(
+        "CREATE TABLE IF NOT EXISTS `board_monitors` (`deviceId` TEXT NOT NULL, `json` TEXT NOT NULL, " +
+            "`receivedAt` INTEGER NOT NULL, PRIMARY KEY(`deviceId`))",
+    )
+
+    val ALL = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 }

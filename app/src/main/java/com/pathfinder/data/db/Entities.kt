@@ -267,3 +267,12 @@ data class TrailWithPoints(
 ) {
     val orderedPoints: List<TrailPointEntity> get() = points.sortedBy { it.sequence }
 }
+
+/** Última situação conhecida de cada aparelho no painel ([com.pathfinder.net.MonitorInfo] em JSON). */
+@Entity(tableName = "board_monitors")
+class BoardMonitorEntity(
+    @PrimaryKey val deviceId: String,
+    val json: String,
+    /** Quando este aparelho recebeu a última notícia (relógio local). */
+    val receivedAt: Long,
+)

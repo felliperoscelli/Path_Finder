@@ -17,6 +17,8 @@ import androidx.core.content.ContextCompat
 /** Permissões que a Nearby Connections exige em cada versão do Android. */
 private fun requiredPermissions(): List<String> = buildList {
     add(Manifest.permission.ACCESS_FINE_LOCATION)
+    // A Nearby confere a aproximada também; sem pedir junto, a primeira busca falha (8034).
+    add(Manifest.permission.ACCESS_COARSE_LOCATION)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         add(Manifest.permission.BLUETOOTH_SCAN)
         add(Manifest.permission.BLUETOOTH_ADVERTISE)

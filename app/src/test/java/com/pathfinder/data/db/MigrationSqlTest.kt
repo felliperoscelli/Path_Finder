@@ -66,4 +66,11 @@ class MigrationSqlTest {
         }
         assertEquals(expected.sorted(), Migrations.SQL_4_5.map(::normalize).sorted())
     }
+
+    @Test fun boardTableMatchesSchema() {
+        val v7 = schema(7).getJSONArray("entities")
+        val board = (0 until v7.length()).map(v7::getJSONObject).first { it.getString("tableName") == "board_monitors" }
+        val expected = normalize(board.getString("createSql").replace("\${TABLE_NAME}", "board_monitors"))
+        assertEquals(listOf(expected), Migrations.SQL_6_7.map(::normalize))
+    }
 }

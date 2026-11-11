@@ -198,3 +198,15 @@ interface NavigationDao {
     @Query("SELECT * FROM deviation_events WHERE sessionId = :sessionId")
     suspend fun deviations(sessionId: Long): List<DeviationEventEntity>
 }
+
+@Dao
+interface BoardMonitorDao {
+    @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun put(monitor: BoardMonitorEntity)
+
+    @Query("SELECT * FROM board_monitors WHERE receivedAt > :since")
+    suspend fun since(since: Long): List<BoardMonitorEntity>
+
+    @Query("DELETE FROM board_monitors WHERE receivedAt <= :before")
+    suspend fun deleteOlder(before: Long)
+}

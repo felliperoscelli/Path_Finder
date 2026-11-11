@@ -208,6 +208,19 @@ Observação: a rede aceita qualquer aparelho com o Path Finder e a rede ligada 
   ("Sem trilha") no painel, na tela Rede local e no **Mapa** (todos os perfis), e some do mapa
   depois de 15 min sem notícias. Essas posições não disparam alarmes de "sem notícias" nem
   de bateria. Hoje vai só pela malha; pela internet entra com o Firebase (etapa 9.1).
+- **Últimas posições guardadas no banco** (tabela `board_monitors`, banco v7): se o app
+  fechar ou o celular reiniciar no meio do evento, o painel e o mapa voltam com a última
+  posição de cada um (até 6 h; depois disso é considerado outro evento).
+
+## Primeiro uso: termos e privacidade
+
+- Depois da abertura, a tela "Antes de começar" resume o que o app faz com os dados e pede
+  duas caixas: **"Tenho 18 anos ou mais"** e **"Li e aceito os Termos de uso e a Política de
+  privacidade"** (textos em `ui/welcome/Terms.kt`). Sem as duas, não dá para continuar.
+- Os termos incluem as regras da Esri (não guardar as imagens por mais de 24 h, não repassar,
+  manter a atribuição), como pede o contrato. Em Configurações → Termos e privacidade dá para
+  reler os textos e ver quando foram aceitos.
+- Pacote do app: `com.apppathfindergps` (nome "Path Finder GPS").
 - **Alertas no topo do painel**, com som e vibração: emergências e grupos fora da rota,
   com grupo, última posição e tempo fora da rota. Botões: ver no mapa, **responder**
   (respostas rápidas como "Recebido! Aguardem, resgate a caminho" ou texto livre, enviadas

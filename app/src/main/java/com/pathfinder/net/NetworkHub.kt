@@ -9,6 +9,9 @@ import com.pathfinder.data.NavigationRepository
 import com.pathfinder.data.RemoteSummary
 import com.pathfinder.data.TrailRepository
 import com.pathfinder.data.db.ChatMessageEntity
+import com.pathfinder.data.db.BoardMonitorDao
+import com.pathfinder.data.db.BoardMonitorEntity
+import com.pathfinder.transfer.TrailJson
 import com.pathfinder.data.settings.AppSettings
 import com.pathfinder.data.settings.SettingsRepository
 import com.pathfinder.data.settings.UserRole
@@ -54,6 +57,7 @@ class NetworkHub(
     private val navigation: NavigationRepository,
     private val chat: ChatRepository,
     settings: SettingsRepository,
+    private val boardDao: BoardMonitorDao,
     private val diagnostics: Diagnostics,
     private val scope: CoroutineScope,
 ) {
@@ -91,6 +95,7 @@ class NetworkHub(
                 mesh.eventCode = EventCode.normalize(it.eventCode)
             }
         }
+        scope.launch { restoreBoard() }
         scope.launch { mesh.delivered.collect(::handle) }
         scope.launch {
             nearby.events.collect { e ->
@@ -221,7 +226,28 @@ class NetworkHub(
         }
     }
 
+    /** Últimas posições guardadas (app fechado ou celular reiniciado no meio do evento). */
+    private suspend fun restoreBoard() {
+        val since = System.currentTimeMillis() - BOARD_KEEP_MS
+        boardDao.deleteOlder(since)
+        val saved = boardDao.since(since).mapNotNull {
+            runCatching { TrailJson.json.decodeFromString(MonitorInfo.serializer(), it.json) }.getOrNull()
+        }.associateBy { it.deviceId }
+        // O que já chegou pela rede é mais novo que o guardado.
+        _board.update { it.copy(monitors = saved + it.monitors) }
+    }
+
+    private suspend fun saveMonitor(device: String) {
+        val m = _board.value.monitors[device] ?: return
+        boardDao.put(BoardMonitorEntity(device, TrailJson.json.encodeToString(MonitorInfo.serializer(), m), m.receivedAt))
+    }
+
     private suspend fun handle(envelope: Envelope) {
+        handleBody(envelope)
+        saveMonitor(envelope.origin)
+    }
+
+    private suspend fun handleBody(envelope: Envelope) {
         when (val body = envelope.body) {
             is TrailShare -> if (role != UserRole.REPEATER) importTrail(body, envelope.originName)
             is TextMessage -> onText(envelope, body)
@@ -398,5 +424,7 @@ class NetworkHub(
         const val PRUNE_INTERVAL_MS = 5 * 60_000L
         const val EMERGENCY_REPEAT_MS = 30_000L
         const val WATCH_INTERVAL_MS = 30_000L
+        /** Posições mais antigas que isso são de outro evento: não voltam ao abrir o app. */
+        const val BOARD_KEEP_MS = 6 * 60 * 60_000L
     }
 }

@@ -15,8 +15,9 @@ import androidx.room.RoomDatabase
         DeviationEventEntity::class,
         MeshMessageEntity::class,
         ChatMessageEntity::class,
+        BoardMonitorEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,6 +28,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun navigationDao(): NavigationDao
     abstract fun meshMessageDao(): MeshMessageDao
     abstract fun chatDao(): ChatDao
+    abstract fun boardMonitorDao(): BoardMonitorDao
 
     companion object {
         fun build(context: Context): AppDatabase =

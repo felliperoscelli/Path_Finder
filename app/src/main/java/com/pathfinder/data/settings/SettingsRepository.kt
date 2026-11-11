@@ -63,6 +63,10 @@ data class AppSettings(
     val visibleTrailIds: Set<Long> = emptySet(),
     /** Até quando vale o satélite nítido baixado para o dia (0 = nenhum). */
     val sharpSatelliteValidUntil: Long = 0,
+    /** Versão dos termos de uso e da política de privacidade aceita (0 = ainda não aceitou). */
+    val acceptedTermsVersion: Int = 0,
+    /** Quando aceitou (epoch ms). */
+    val acceptedTermsAt: Long = 0,
 ) {
     companion object {
         const val DEFAULT_DEVIATION_DISTANCE_M = 30
@@ -105,6 +109,8 @@ class SettingsRepository(context: Context) {
             p[MAP_LAYER] = s.mapLayer.name
             p[VISIBLE_TRAILS] = s.visibleTrailIds.map(Long::toString).toSet()
             p[SHARP_SATELLITE_UNTIL] = s.sharpSatelliteValidUntil
+            p[TERMS_VERSION] = s.acceptedTermsVersion
+            p[TERMS_AT] = s.acceptedTermsAt
         }
     }
 
@@ -132,6 +138,8 @@ class SettingsRepository(context: Context) {
             mapLayer = p[MAP_LAYER]?.let { runCatching { MapLayer.valueOf(it) }.getOrNull() } ?: d.mapLayer,
             visibleTrailIds = p[VISIBLE_TRAILS]?.mapNotNull(String::toLongOrNull)?.toSet() ?: d.visibleTrailIds,
             sharpSatelliteValidUntil = p[SHARP_SATELLITE_UNTIL] ?: d.sharpSatelliteValidUntil,
+            acceptedTermsVersion = p[TERMS_VERSION] ?: d.acceptedTermsVersion,
+            acceptedTermsAt = p[TERMS_AT] ?: d.acceptedTermsAt,
         )
     }
 
@@ -155,5 +163,7 @@ class SettingsRepository(context: Context) {
         val MAP_LAYER = stringPreferencesKey("map_layer")
         val VISIBLE_TRAILS = stringSetPreferencesKey("visible_trail_ids")
         val SHARP_SATELLITE_UNTIL = longPreferencesKey("sharp_satellite_valid_until")
+        val TERMS_VERSION = intPreferencesKey("accepted_terms_version")
+        val TERMS_AT = longPreferencesKey("accepted_terms_at")
     }
 }

@@ -118,4 +118,10 @@ class WatchdogTest {
         // Desligar a rede ou ficar com bateria baixa sem navegar não toca alarme no coordenador.
         assertTrue(MonitorBoard.watch(s, 100 * min, 10 * min).second.isEmpty())
     }
+
+    @Test fun monitorSurvivesJsonForTheDatabase() {
+        val m = MonitorBoard.reduce(BoardState(), env(pos(0, battery = 40), 0), now = 7).monitors.getValue("d1")
+        val json = com.pathfinder.transfer.TrailJson.json
+        assertEquals(m, json.decodeFromString(MonitorInfo.serializer(), json.encodeToString(MonitorInfo.serializer(), m)))
+    }
 }

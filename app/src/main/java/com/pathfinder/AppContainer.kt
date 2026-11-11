@@ -38,6 +38,7 @@ class AppContainer(context: Context) {
     val diagnostics = Diagnostics(context.applicationContext, nearby, mesh, appScope)
     val networkHub = NetworkHub(
         context.applicationContext, nearby, mesh, trailRepository, navigationRepository, chatRepository, settingsRepository,
+        database.boardMonitorDao(),
         diagnostics, appScope,
     )
 }

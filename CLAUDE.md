@@ -59,8 +59,17 @@ Sempre rodar testes + lint antes de commitar. A lógica fica em código puro e t
   ArcGIS Location Platform (E204, nov/2025) os tiles só podem ficar no aparelho pelo prazo do
   cabeçalho de cache (hoje `max-age=86400`, 24 h): nunca aplicar o "1 ano" do osmdroid a eles,
   não repassar tiles entre celulares, manter a atribuição "Powered by Esri". Cota grátis:
-  2 milhões de tiles/mês. **Antes de publicar na Play**: termos de uso do app que obriguem os
-  usuários a seguir essas regras (cláusula 3.1 c.5) e confirmar a data de validade da chave.
+  2 milhões de tiles/mês. Os termos de uso do app (`ui/welcome/Terms.kt`, cláusula 4) obrigam
+  os usuários a seguir essas regras (cláusula 3.1 c.5). **Antes de publicar na Play**:
+  confirmar a data de validade da chave.
+- **Pacote**: `applicationId = "com.apppathfindergps"` (Play e Firebase; nunca mudar depois de
+  publicar). O código continua no `namespace` `com.pathfinder`.
+- **Termos e privacidade (LGPD)**: app só para maiores de 18 (os monitores levam o celular;
+  as crianças não usam o app). Primeiro uso: `ui/welcome/WelcomeScreen.kt` com duas caixas
+  (18 anos e aceite). Mudança importante no texto de `Terms.kt` → subir `Terms.VERSION`
+  (o app pede o aceite de novo). Envio de localização pela internet (Firebase) exige
+  consentimento específico, pedido à parte. Falta preencher `Terms.CONTACT` e um advogado
+  revisar os textos antes da Play.
 - Testes de coroutines da malha: usar o padrão `meshTest` de `MeshCoreTest` (escopo próprio
   no relógio do teste; `advanceUntilIdle` não roda o `backgroundScope`).
 
@@ -87,7 +96,9 @@ voltar à base). O app já foi instalado e funciona no celular; teste de campo c
 - Plano de implementação: camada de planos (Grátis / Modo grupo) com a licença guardada no
   aparelho para funcionar offline, **tudo liberado durante o piloto**; depois Google Play
   Billing (exige o app no teste interno da Play) e códigos promocionais da Play.
-- Antes de publicar: verificar se o nome "Path Finder" está livre (INPI e Play Store).
+- Nome escolhido: **Path Finder GPS** (nov/2026: livre na Play, sem app com esse nome nem
+  com "Path Finder" separado). Antes de publicar: verificar no INPI ("Pathfinder" é o nome em
+  inglês dos Desbravadores).
 
 ### LoRa (atualização futura, ainda não implementar)
 

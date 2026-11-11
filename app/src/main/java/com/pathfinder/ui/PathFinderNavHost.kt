@@ -2,6 +2,9 @@ package com.pathfinder.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -9,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.pathfinder.MainActivity
+import com.pathfinder.PathFinderApp
 import com.pathfinder.ui.dashboard.DashboardScreen
 import com.pathfinder.ui.diagnostics.DiagnosticsScreen
 import com.pathfinder.ui.group.GroupScreen
@@ -26,10 +30,14 @@ import com.pathfinder.ui.settings.SettingsScreen
 import com.pathfinder.ui.splash.SplashScreen
 import com.pathfinder.ui.trails.TrailsScreen
 import com.pathfinder.ui.tutorial.TutorialScreen
+import com.pathfinder.ui.welcome.Terms
+import com.pathfinder.ui.welcome.WelcomeScreen
+import kotlinx.coroutines.launch
 
 private object Routes {
     const val SPLASH = "splash"
     const val HOME = "home"
+    const val WELCOME = "welcome"
     const val TRAILS = "trails"
     const val GROUP = "group"
     const val LIVE = "live"
@@ -62,12 +70,13 @@ private object Routes {
 }
 
 /**
- * Sai da abertura para a página inicial, tirando a abertura da pilha (o voltar não retorna a
- * ela). Não faz nada se a abertura já saiu, por exemplo quando uma notificação abriu outra tela.
+ * Sai da abertura para a página inicial (ou, sem os termos aceitos, para as boas-vindas), tirando
+ * a abertura da pilha (o voltar não retorna a ela). Não faz nada se a abertura já saiu, por
+ * exemplo quando uma notificação abriu outra tela.
  */
-private fun NavController.leaveSplash() {
+private fun NavController.leaveSplash(termsAccepted: Boolean = true) {
     if (currentDestination?.route != Routes.SPLASH) return
-    navigate(Routes.HOME) { popUpTo(Routes.SPLASH) { inclusive = true } }
+    navigate(if (termsAccepted) Routes.HOME else Routes.WELCOME) { popUpTo(Routes.SPLASH) { inclusive = true } }
 }
 
 /**
@@ -92,6 +101,9 @@ fun PathFinderNavHost(
     onScreenOpened: () -> Unit = {},
 ) {
     val nav = rememberNavController()
+    val context = LocalContext.current
+    val settings = remember { (context.applicationContext as PathFinderApp).container.settingsRepository }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(openScreen) {
         val route = when (openScreen) {
@@ -118,7 +130,17 @@ fun PathFinderNavHost(
 
     NavHost(navController = nav, startDestination = Routes.SPLASH) {
         composable(Routes.SPLASH) {
-            SplashScreen(onFinished = { nav.leaveSplash() })
+            SplashScreen(onFinished = {
+                scope.launch { nav.leaveSplash(settings.current().acceptedTermsVersion >= Terms.VERSION) }
+            })
+        }
+        composable(Routes.WELCOME) {
+            WelcomeScreen(onAccept = {
+                scope.launch {
+                    settings.update { it.copy(acceptedTermsVersion = Terms.VERSION, acceptedTermsAt = System.currentTimeMillis()) }
+                    nav.navigate(Routes.HOME) { popUpTo(Routes.WELCOME) { inclusive = true } }
+                }
+            })
         }
         composable(Routes.HOME) {
             HomeScreen(
