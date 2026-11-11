@@ -14,9 +14,9 @@ object TutorialContent {
             "Bem-vindo ao Path Finder",
             listOf(
                 "App de pistas de orientação para clubes: o coordenador cria a pista e os monitores navegam com alerta de desvio.",
-                "Funciona sem internet: os mapas são baixados antes e os celulares conversam entre si por Bluetooth e Wi-Fi Direct.",
+                "Funciona sem internet: os mapas são baixados antes e os celulares conversam entre si por Bluetooth e Wi-Fi Direct. Onde houver sinal, dá para usar também a internet (4G, Wi-Fi ou Starlink).",
                 "Primeiro passo: em Configurações, coloque seu nome e escolha o perfil (Coordenador, Monitor ou Repetidor).",
-                "Quando o app pedir, aceite a localização e as notificações: é com elas que o GPS e os avisos funcionam durante a pista.",
+                "Quando o app pedir, aceite a localização e as notificações: é com elas que o GPS e os avisos funcionam durante a pista. Deixe também a localização do celular ligada (barra de cima): sem ela, nem o GPS nem a rede local funcionam.",
             ),
         ),
         TutorialPage(
@@ -93,6 +93,9 @@ object TutorialContent {
                 "Com a rede ligada, cada celular manda a sua posição para os outros, mesmo sem seguir uma trilha: no Mapa, quem está navegando aparece com a cor da situação e quem não está aparece em azul (\"Sem trilha\").",
                 "As mensagens passam de celular em celular e ficam guardadas até alguém chegar perto, então quem está longe também recebe.",
                 "Repetidor: um celular deixado no meio da pista, ligado a um power bank, só para repassar as mensagens.",
+                "Internet (opcional): em Configurações → Rede, ligue \"Usar também a internet\" e aceite o aviso. Precisa do código do evento. Com sinal, posições, mensagens, alertas e emergências também vão pelo servidor: o coordenador acompanha os grupos de longe, até da cidade.",
+                "Basta um celular com sinal: ele leva para a internet o que recebe dos vizinhos pela rede local e traz de volta o que chega de lá. Se o sinal cair, o que ficou guardado sai quando ele voltar.",
+                "Em Grupo, o cartão da rede mostra \"Internet: conectada\" ou \"aguardando sinal\". Com muitos celulares, um \"Intervalo de envio de posição\" maior (Configurações → Rede) economiza bateria e dados.",
             ),
         ),
         TutorialPage(
@@ -110,7 +113,7 @@ object TutorialContent {
             "Antes do evento",
             listOf(
                 "Na semana: crie a pista, confira a ordem dos pontos e baixe as curvas de nível da área (botão \"Trilha\" em Mapas offline).",
-                "Em todos os celulares: nome, perfil e o mesmo código do evento. Envie a trilha aos monitores.",
+                "Em todos os celulares: nome, perfil e o mesmo código do evento. Envie a trilha aos monitores. Se for usar a internet, ligue-a em todos (Configurações → Rede).",
                 "Faça um ensaio em casa com os celulares na mesa: ligue \"Permitir ensaio com caminhada simulada\" em Configurações e use \"Ensaiar\" na navegação.",
                 "No dia, com Wi-Fi: baixe o satélite nítido da área da pista (vale 24 h) e carregue todos os celulares até 100%.",
             ),
