@@ -53,7 +53,21 @@ class CloudRelay(private val mesh: MeshCore, private val scope: CoroutineScope) 
             }
             listen(eventCode)
             mesh.onPeerConnected(ENDPOINT, ENDPOINT)
+            // shortcut: sem o TTL do Firestore (exige o plano Blaze), quem limpa é o app; o que
+            // venceu num evento que ninguém mais abre fica no servidor. Com Blaze: política TTL.
+            while (true) {
+                runCatching { deleteExpired(eventCode) }.onFailure { Log.w(TAG, "Falha ao apagar vencidas", it) }
+                delay(CLEANUP_MS)
+            }
         }
+    }
+
+    private suspend fun deleteExpired(code: String) {
+        val expired = messages(code).whereLessThan("expiresAt", Timestamp.now()).limit(CLEANUP_BATCH).get().await()
+        if (expired.isEmpty) return
+        val batch = FirebaseFirestore.getInstance().batch()
+        expired.documents.forEach { batch.delete(it.reference) }
+        batch.commit().await()
     }
 
     fun stop() {
@@ -107,6 +121,8 @@ class CloudRelay(private val mesh: MeshCore, private val scope: CoroutineScope) 
     companion object {
         private const val TAG = "CloudRelay"
         private const val RETRY_MS = 30_000L
+        private const val CLEANUP_MS = 30 * 60_000L
+        private const val CLEANUP_BATCH = 400L
 
         /** A internet é tratada como uma conexão da malha com este id. */
         const val ENDPOINT = "cloud"

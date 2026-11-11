@@ -146,7 +146,8 @@ voltar à base). O app já foi instalado e funciona no celular; teste de campo c
    o aparelho cria ou recebe sobe para `events/{hash do código}/messages`, e o que chega de lá
    entra na malha (envio duplo, ponte e envio do guardado saem da `MeshCore`; cópias caem pelo
    id). Só liga com `AppSettings.cloudSharing` (consentimento em Configurações → Rede) **e**
-   código do evento. Regras em `firestore.rules` (colar no console). Apagar o que vence: política
-   TTL do Firestore (`messages.expiresAt`, no console do Google Cloud). `app/google-services.json`
+   código do evento. Regras em `firestore.rules` (colar no console). Apagar o que vence: o próprio app
+   (`CloudRelay.deleteExpired`, a cada 30 min; o TTL do Firestore exige o plano Blaze, que o
+   projeto não tem). `app/google-services.json`
    fica fora do git (repositório público). Custo: o Spark dá 50 mil leituras/dia; cada posição
    gravada é lida por todos os celulares do evento (10 celulares a cada 30 s ≈ 12 mil leituras/h).

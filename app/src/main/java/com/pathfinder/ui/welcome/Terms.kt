@@ -22,7 +22,7 @@ object Terms {
     val cloudConsent = listOf(
         "Com a internet ligada (4G, Wi-Fi ou Starlink), a sua posição, a bateria, as mensagens, os alertas e as trilhas enviadas também passam pelo servidor do Firebase (Google), no Brasil (São Paulo), além da rede local.",
         "Assim o coordenador acompanha os grupos de longe, e um celular com sinal leva as informações dos outros ao servidor.",
-        "Só celulares com o mesmo código do evento recebem essas informações. Elas são apagadas do servidor quando vencem (no máximo 24 horas).",
+        "Só celulares com o mesmo código do evento recebem essas informações. Elas vencem em no máximo 24 horas e, depois disso, são apagadas do servidor pelo app na próxima vez que um celular do evento se conectar.",
         "Você pode desligar a qualquer momento em Configurações → Rede.",
     )
 
@@ -40,7 +40,7 @@ object Terms {
         "Para quê: mostrar a sua posição no mapa, guiar a navegação, avisar desvios e emergências, e mostrar ao coordenador onde cada grupo está. É a finalidade de segurança do evento.",
         "Com quem é compartilhado: só com os celulares do mesmo evento (mesmo código), pela rede local. Os servidores de mapas (OpenTopoMap, Esri e EOX) recebem os pedidos das imagens do mapa, que indicam a região vista, e o endereço de internet do celular. Nada é vendido ou usado para propaganda.",
         "Por quanto tempo: a posição dos outros celulares fica guardada por até 6 horas; as mensagens da rede, por até 24 horas; as trilhas, o histórico de mensagens e o diagnóstico ficam até você apagar ou desinstalar o app.",
-        "Envio pela internet: desligado até você ligar em Configurações → Rede, com um consentimento específico. Ligado, as mesmas informações da rede local (posição, bateria, mensagens, alertas e trilhas enviadas) também passam pelo servidor do Firebase (Google), no Brasil (São Paulo), separadas pelo código do evento, e são apagadas automaticamente quando vencem (no máximo 24 horas). Dá para desligar a qualquer momento.",
+        "Envio pela internet: desligado até você ligar em Configurações → Rede, com um consentimento específico. Ligado, as mesmas informações da rede local (posição, bateria, mensagens, alertas e trilhas enviadas) também passam pelo servidor do Firebase (Google), no Brasil (São Paulo), separadas pelo código do evento, vencem em no máximo 24 horas e, depois disso, são apagadas do servidor pelo app na próxima vez que um celular do evento se conectar. Dá para desligar a qualquer momento.",
         "Seus direitos (LGPD, art. 18): saber quais dados existem, corrigir, apagar e retirar o consentimento. Quase tudo fica só no seu celular: dá para corrigir em Configurações, apagar trilhas e mensagens no app ou desinstalá-lo. Para dúvidas, fale com $CONTACT.",
     )
 }
