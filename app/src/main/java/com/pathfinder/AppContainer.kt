@@ -10,6 +10,7 @@ import com.pathfinder.diagnostics.Diagnostics
 import com.pathfinder.data.settings.SettingsRepository
 import com.pathfinder.geo.AndroidDeclinationProvider
 import com.pathfinder.map.OfflineMapManager
+import com.pathfinder.net.CloudRelay
 import com.pathfinder.net.DeviceIdentity
 import com.pathfinder.net.MeshCore
 import com.pathfinder.net.RoomMessageStore
@@ -33,7 +34,14 @@ class AppContainer(context: Context) {
     val offlineMapManager = OfflineMapManager(context.applicationContext)
     private val identity = DeviceIdentity(context)
     val nearby = NearbyManager(context.applicationContext, identity, appScope)
-    val mesh = MeshCore(identity.deviceId, nearby, RoomMessageStore(database), appScope)
+    /** A internet ([CloudRelay]) é mais uma conexão da malha, ao lado das da Nearby. */
+    val mesh: MeshCore = MeshCore(
+        identity.deviceId,
+        { endpoint, bytes -> if (endpoint == CloudRelay.ENDPOINT) cloudRelay.upload(bytes) else nearby.send(endpoint, bytes) },
+        RoomMessageStore(database),
+        appScope,
+    )
+    val cloudRelay: CloudRelay = CloudRelay(mesh, appScope)
     val chatRepository = ChatRepository(database)
     val diagnostics = Diagnostics(context.applicationContext, nearby, mesh, appScope)
     val networkHub = NetworkHub(

@@ -67,6 +67,8 @@ data class AppSettings(
     val acceptedTermsVersion: Int = 0,
     /** Quando aceitou (epoch ms). */
     val acceptedTermsAt: Long = 0,
+    /** Enviar e receber também pela internet (Firebase). Consentimento específico, desligado por padrão. */
+    val cloudSharing: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_DEVIATION_DISTANCE_M = 30
@@ -111,6 +113,7 @@ class SettingsRepository(context: Context) {
             p[SHARP_SATELLITE_UNTIL] = s.sharpSatelliteValidUntil
             p[TERMS_VERSION] = s.acceptedTermsVersion
             p[TERMS_AT] = s.acceptedTermsAt
+            p[CLOUD_SHARING] = s.cloudSharing
         }
     }
 
@@ -140,6 +143,7 @@ class SettingsRepository(context: Context) {
             sharpSatelliteValidUntil = p[SHARP_SATELLITE_UNTIL] ?: d.sharpSatelliteValidUntil,
             acceptedTermsVersion = p[TERMS_VERSION] ?: d.acceptedTermsVersion,
             acceptedTermsAt = p[TERMS_AT] ?: d.acceptedTermsAt,
+            cloudSharing = p[CLOUD_SHARING] ?: d.cloudSharing,
         )
     }
 
@@ -165,5 +169,6 @@ class SettingsRepository(context: Context) {
         val SHARP_SATELLITE_UNTIL = longPreferencesKey("sharp_satellite_valid_until")
         val TERMS_VERSION = intPreferencesKey("accepted_terms_version")
         val TERMS_AT = longPreferencesKey("accepted_terms_at")
+        val CLOUD_SHARING = booleanPreferencesKey("cloud_sharing")
     }
 }

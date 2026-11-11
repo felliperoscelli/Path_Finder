@@ -1,0 +1,19 @@
+// Regras do Firestore do Path Finder GPS (copiar no console: Firestore Database → Regras).
+// Só o app (login anônimo) lê e grava; cada evento fica em events/{hash do código}/messages.
+// Não dá para listar os eventos, só ler um evento cujo código você já conhece.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /events/{event}/messages/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['b', 'createdAt', 'expiresAt'])
+        && request.resource.data.b is bytes
+        && request.resource.data.b.size() < 900000
+        && request.resource.data.createdAt is int
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt < request.time + duration.value(25, 'h');
+      allow delete: if false;
+    }
+  }
+}

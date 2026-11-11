@@ -204,6 +204,26 @@ private fun SettingsContent(
         NumberField("Intervalo de envio de posição (s)", s.positionIntervalSeconds, 5..600) { v ->
             update { it.copy(positionIntervalSeconds = v) }
         }
+        var askCloud by remember { mutableStateOf(false) }
+        SwitchRow("Usar também a internet (4G ou Wi-Fi)", s.cloudSharing) { v ->
+            if (v) askCloud = true else update { it.copy(cloudSharing = false) }
+        }
+        Text(
+            if (s.eventCode.isBlank()) "Precisa do código do evento (acima): é ele que separa um evento do outro no servidor."
+            else "Com sinal, posições, mensagens e alertas também vão pelo servidor: dá para acompanhar de longe.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (askCloud) {
+            AlertDialog(
+                onDismissRequest = { askCloud = false },
+                title = { Text("Enviar pela internet?") },
+                text = { TermsText(Terms.cloudConsent) },
+                confirmButton = {
+                    TextButton(onClick = { askCloud = false; update { it.copy(cloudSharing = true) } }) { Text("Concordo") }
+                },
+                dismissButton = { TextButton(onClick = { askCloud = false }) { Text("Agora não") } },
+            )
+        }
 
         HorizontalDivider()
         Section("Formato de coordenadas padrão")

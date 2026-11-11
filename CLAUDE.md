@@ -140,6 +140,13 @@ voltar à base). O app já foi instalado e funciona no celular; teste de campo c
    diagnóstico, só o do Motorola foi analisado (gravação de 28 min, GPS mediana 3 m, bateria
    ~9–11%/h); faltam os outros celulares e os testes de rede/navegação. Satélite nítido: feito
    com a Esri (online + "Satélite nítido para hoje" por 24 h); a EOX fica por baixo, sem internet.
-5. Etapa extra (seção 9.1): internet via Firebase (envio duplo, gateway, sincronização).
-   Depende de o usuário criar o projeto Firebase (`google-services.json`) e decidir sobre
-   privacidade (dados de localização de menores; LGPD).
+5. **Internet via Firebase (seção 9.1) – feito no código (nov/2026), falta testar com 2 celulares.**
+   Projeto `apppathfindergps`, Firestore em `southamerica-east1`, login anônimo.
+   `net/CloudRelay.kt`: a internet é mais uma conexão da malha (endpoint `cloud`): tudo o que
+   o aparelho cria ou recebe sobe para `events/{hash do código}/messages`, e o que chega de lá
+   entra na malha (envio duplo, ponte e envio do guardado saem da `MeshCore`; cópias caem pelo
+   id). Só liga com `AppSettings.cloudSharing` (consentimento em Configurações → Rede) **e**
+   código do evento. Regras em `firestore.rules` (colar no console). Apagar o que vence: política
+   TTL do Firestore (`messages.expiresAt`, no console do Google Cloud). `app/google-services.json`
+   fica fora do git (repositório público). Custo: o Spark dá 50 mil leituras/dia; cada posição
+   gravada é lida por todos os celulares do evento (10 celulares a cada 30 s ≈ 12 mil leituras/h).

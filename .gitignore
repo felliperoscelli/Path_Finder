@@ -8,3 +8,8 @@ build/
 .externalNativeBuild
 .cxx
 .kotlin/
+# Configuração do Firebase (repositório público: fica fora do git)
+/app/google-services.json
+# Logs de falha da JVM
+hs_err_pid*.log
+replay_pid*.log

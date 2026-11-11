@@ -92,6 +92,7 @@ private fun NetworkCard() {
     val context = LocalContext.current
     val container = remember { (context.applicationContext as PathFinderApp).container }
     val network by container.nearby.state.collectAsStateWithLifecycle()
+    val cloud by container.cloudRelay.status.collectAsStateWithLifecycle()
     val settings by container.settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
     val permissions = rememberNearbyPermissions(onGranted = { MeshService.start(context) })
     // Cores neutras: o aviso em vermelho não se lê sobre o verde do alto contraste.
@@ -122,6 +123,16 @@ private fun NetworkCard() {
                     else "Código do evento: ${s.eventCode}",
                     style = MaterialTheme.typography.bodySmall,
                     color = if (s.eventCode.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    when {
+                        !s.cloudSharing -> "Internet: desligada (Configurações → Rede)"
+                        s.eventCode.isBlank() -> "Internet: precisa do código do evento"
+                        network.running -> "Internet: ${cloud.label}"
+                        else -> "Internet: liga junto com a rede"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             network.error?.let {

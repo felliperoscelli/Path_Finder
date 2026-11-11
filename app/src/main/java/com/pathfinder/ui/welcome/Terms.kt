@@ -5,7 +5,7 @@ package com.pathfinder.ui.welcome
  * importante, subir [VERSION]: o app pede o aceite de novo.
  */
 object Terms {
-    const val VERSION = 1
+    const val VERSION = 2
 
     /** Contato do responsável pelos dados (LGPD). shortcut: a definir antes de publicar na Play. */
     const val CONTACT = "o responsável pelo app (contato a definir)"
@@ -16,6 +16,14 @@ object Terms {
         "Para acompanhar a pista, o app usa a localização do celular e a envia aos outros celulares do mesmo evento (rede local por Bluetooth e Wi-Fi).",
         "Também são compartilhados o seu nome, o perfil, o nome do grupo e a bateria do celular. Nada disso é vendido ou usado para propaganda.",
         "As trilhas, mensagens e o registro de diagnóstico ficam guardados só no celular, até você apagar.",
+    )
+
+    /** Consentimento específico (LGPD) para ligar o envio pela internet. */
+    val cloudConsent = listOf(
+        "Com a internet ligada (4G, Wi-Fi ou Starlink), a sua posição, a bateria, as mensagens, os alertas e as trilhas enviadas também passam pelo servidor do Firebase (Google), no Brasil (São Paulo), além da rede local.",
+        "Assim o coordenador acompanha os grupos de longe, e um celular com sinal leva as informações dos outros ao servidor.",
+        "Só celulares com o mesmo código do evento recebem essas informações. Elas são apagadas do servidor quando vencem (no máximo 24 horas).",
+        "Você pode desligar a qualquer momento em Configurações → Rede.",
     )
 
     val termsOfUse = listOf(
@@ -32,7 +40,7 @@ object Terms {
         "Para quê: mostrar a sua posição no mapa, guiar a navegação, avisar desvios e emergências, e mostrar ao coordenador onde cada grupo está. É a finalidade de segurança do evento.",
         "Com quem é compartilhado: só com os celulares do mesmo evento (mesmo código), pela rede local. Os servidores de mapas (OpenTopoMap, Esri e EOX) recebem os pedidos das imagens do mapa, que indicam a região vista, e o endereço de internet do celular. Nada é vendido ou usado para propaganda.",
         "Por quanto tempo: a posição dos outros celulares fica guardada por até 6 horas; as mensagens da rede, por até 24 horas; as trilhas, o histórico de mensagens e o diagnóstico ficam até você apagar ou desinstalar o app.",
-        "Envio pela internet: quando esse recurso existir, ele só será ligado com o seu consentimento específico, pedido à parte.",
+        "Envio pela internet: desligado até você ligar em Configurações → Rede, com um consentimento específico. Ligado, as mesmas informações da rede local (posição, bateria, mensagens, alertas e trilhas enviadas) também passam pelo servidor do Firebase (Google), no Brasil (São Paulo), separadas pelo código do evento, e são apagadas automaticamente quando vencem (no máximo 24 horas). Dá para desligar a qualquer momento.",
         "Seus direitos (LGPD, art. 18): saber quais dados existem, corrigir, apagar e retirar o consentimento. Quase tudo fica só no seu celular: dá para corrigir em Configurações, apagar trilhas e mensagens no app ou desinstalá-lo. Para dúvidas, fale com $CONTACT.",
     )
 }

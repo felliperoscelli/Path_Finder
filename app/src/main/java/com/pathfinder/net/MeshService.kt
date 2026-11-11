@@ -24,6 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** Mantém a rede local (Nearby) ligada em segundo plano durante o evento. */
@@ -50,6 +52,7 @@ class MeshService : Service() {
             container.nearby.stop()
         }
         if (intent?.action == ACTION_STOP) {
+            container.cloudRelay.stop()
             container.nearby.stop()
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -59,6 +62,13 @@ class MeshService : Service() {
             watcher = scope.launch {
                 val s = container.settingsRepository.current()
                 shareLocation(s.positionIntervalSeconds * 1000L)
+                // Internet só com o consentimento e com código do evento (sem código, misturaria eventos).
+                launch {
+                    container.settingsRepository.settings
+                        .map { if (it.cloudSharing) EventCode.normalize(it.eventCode) else "" }
+                        .distinctUntilChanged()
+                        .collect { code -> if (code.isEmpty()) container.cloudRelay.stop() else container.cloudRelay.start(code) }
+                }
                 container.mesh.eventCode = EventCode.normalize(s.eventCode)
                 container.nearby.start(s.userName, s.role.name, s.eventCode)
                 container.nearby.state.collect { state ->
@@ -116,6 +126,7 @@ class MeshService : Service() {
 
     override fun onDestroy() {
         fused.removeLocationUpdates(locationCallback)
+        container.cloudRelay.stop()
         container.nearby.stop()
         scope.cancel()
         super.onDestroy()

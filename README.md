@@ -207,7 +207,7 @@ Observação: a rede aceita qualquer aparelho com o Path Finder e a rede ligada 
   navegação continua mandando a sua, com o progresso). Quem não segue trilha aparece em azul
   ("Sem trilha") no painel, na tela Rede local e no **Mapa** (todos os perfis), e some do mapa
   depois de 15 min sem notícias. Essas posições não disparam alarmes de "sem notícias" nem
-  de bateria. Hoje vai só pela malha; pela internet entra com o Firebase (etapa 9.1).
+  de bateria. Vai pela malha e, com a internet ligada (Configurações → Rede), também pelo Firebase.
 - **Últimas posições guardadas no banco** (tabela `board_monitors`, banco v7): se o app
   fechar ou o celular reiniciar no meio do evento, o painel e o mapa voltam com a última
   posição de cada um (até 6 h; depois disso é considerado outro evento).
