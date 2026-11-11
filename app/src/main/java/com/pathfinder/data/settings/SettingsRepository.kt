@@ -69,6 +69,8 @@ data class AppSettings(
     val acceptedTermsAt: Long = 0,
     /** Enviar e receber também pela internet (Firebase). Consentimento específico, desligado por padrão. */
     val cloudSharing: Boolean = false,
+    /** Resultado com classificação por tempo (1º, 2º…); desligado = só os tempos, em ordem alfabética. */
+    val rankResults: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_DEVIATION_DISTANCE_M = 30
@@ -114,6 +116,7 @@ class SettingsRepository(context: Context) {
             p[TERMS_VERSION] = s.acceptedTermsVersion
             p[TERMS_AT] = s.acceptedTermsAt
             p[CLOUD_SHARING] = s.cloudSharing
+            p[RANK_RESULTS] = s.rankResults
         }
     }
 
@@ -144,6 +147,7 @@ class SettingsRepository(context: Context) {
             acceptedTermsVersion = p[TERMS_VERSION] ?: d.acceptedTermsVersion,
             acceptedTermsAt = p[TERMS_AT] ?: d.acceptedTermsAt,
             cloudSharing = p[CLOUD_SHARING] ?: d.cloudSharing,
+            rankResults = p[RANK_RESULTS] ?: d.rankResults,
         )
     }
 
@@ -170,5 +174,6 @@ class SettingsRepository(context: Context) {
         val TERMS_VERSION = intPreferencesKey("accepted_terms_version")
         val TERMS_AT = longPreferencesKey("accepted_terms_at")
         val CLOUD_SHARING = booleanPreferencesKey("cloud_sharing")
+        val RANK_RESULTS = booleanPreferencesKey("rank_results")
     }
 }

@@ -22,14 +22,16 @@ object ResultsSheetBuilder {
         generatedAt: Long = System.currentTimeMillis(),
         zone: ZoneId = ZoneId.systemDefault(),
     ): TrailSheet {
+        // Sem classificação (Results.unranked), a coluna "Pos." sai.
+        val ranked = results.any { it.rank != null }
         val completed = results.count { it.completed }
         val header = listOf(
             "Resultado da pista · ${pointNames.size} pontos",
             "${results.size} grupo(s), $completed completaram",
             "Tempo total: da chegada ao ponto 1 até a chegada ao último ponto.",
         )
-        val columns = listOf(
-            SheetColumn("Pos.", 0.6f, Align.CENTER),
+        val columns = listOfNotNull(
+            SheetColumn("Pos.", 0.6f, Align.CENTER).takeIf { ranked },
             SheetColumn("Grupo", 2f),
             SheetColumn("Monitor", 1.8f),
             SheetColumn("Pontos", 0.9f, Align.CENTER),
@@ -38,8 +40,8 @@ object ResultsSheetBuilder {
             SheetColumn("Fora da rota", 1.2f, Align.END),
         )
         val rows = results.map { r ->
-            listOf(
-                r.rank?.toString() ?: "—",
+            listOfNotNull(
+                (r.rank?.toString() ?: "—").takeIf { ranked },
                 r.groupName,
                 r.monitorName,
                 "${r.reachedCount}/${r.totalPoints}",

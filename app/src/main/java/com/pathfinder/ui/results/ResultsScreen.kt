@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -40,6 +41,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pathfinder.data.NavigationRepository
 import com.pathfinder.data.TrailRepository
+import com.pathfinder.data.settings.SettingsRepository
 import com.pathfinder.data.db.TrailWithPoints
 import com.pathfinder.geo.Formats
 import com.pathfinder.pdf.PdfActions
@@ -57,6 +59,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,14 +72,23 @@ class ResultsViewModel(
     trailId: Long,
     trails: TrailRepository,
     navigation: NavigationRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     val trail: StateFlow<TrailWithPoints?> = trails.observeTrail(trailId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Classificação por tempo ligada (fica guardada para os próximos resultados). */
+    val ranked: StateFlow<Boolean> = settings.settings.map { it.rankResults }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     /** Percursos encerrados desta trilha: feitos aqui e resumos recebidos pela rede. */
-    val results: StateFlow<List<GroupResult>?> = combine(trail, navigation.observeSessions(trailId)) { t, sessions ->
-        t?.let { Results.compute(sessions, it.points.size) }
+    val results: StateFlow<List<GroupResult>?> = combine(trail, navigation.observeSessions(trailId), ranked) { t, sessions, rank ->
+        t?.let { Results.compute(sessions, it.points.size).let { r -> if (rank) r else Results.unranked(r) } }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setRanked(on: Boolean) {
+        viewModelScope.launch { settings.update { it.copy(rankResults = on) } }
+    }
 
     private val _pdf = MutableStateFlow<PdfState?>(null)
     val pdf: StateFlow<PdfState?> = _pdf.asStateFlow()
@@ -108,13 +120,13 @@ class ResultsViewModel(
         fun factory(trailId: Long) = viewModelFactory {
             initializer {
                 val c = appContainer()
-                ResultsViewModel(this[APPLICATION_KEY]!!, trailId, c.trailRepository, c.navigationRepository)
+                ResultsViewModel(this[APPLICATION_KEY]!!, trailId, c.trailRepository, c.navigationRepository, c.settingsRepository)
             }
         }
     }
 }
 
-/** Classificação dos grupos na trilha, com tempos por trecho e relatório em PDF. */
+/** Resultado dos grupos na trilha (com ou sem classificação por tempo), tempos por trecho e relatório em PDF. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResultsScreen(
@@ -124,6 +136,7 @@ fun ResultsScreen(
 ) {
     val trail by viewModel.trail.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
+    val ranked by viewModel.ranked.collectAsStateWithLifecycle()
     val pdf by viewModel.pdf.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
@@ -163,7 +176,20 @@ fun ResultsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(list, key = { it.sessionId }) { ResultCard(it, trail?.orderedPoints?.map { p -> p.name }.orEmpty()) }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Classificação por tempo", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                if (ranked) "Competição: 1º, 2º, 3º… pelo tempo total, também no PDF."
+                                else "Sem classificação: os tempos de cada grupo, em ordem alfabética.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Switch(checked = ranked, onCheckedChange = viewModel::setRanked)
+                    }
+                }
+                items(list, key = { it.sessionId }) { ResultCard(it, ranked) }
             }
         }
     }
@@ -171,18 +197,20 @@ fun ResultsScreen(
 }
 
 @Composable
-private fun ResultCard(r: GroupResult, pointNames: List<String>) {
+private fun ResultCard(r: GroupResult, ranked: Boolean) {
     Card(
         colors = if (r.rank == 1) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         else CardDefaults.cardColors(),
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(
-                r.rank?.let { "${it}º" } ?: "—",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.width(48.dp),
-            )
+            if (ranked) {
+                Text(
+                    r.rank?.let { "${it}º" } ?: "—",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(48.dp),
+                )
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("${r.groupName} · ${r.monitorName}", style = MaterialTheme.typography.titleSmall)
                 Text(

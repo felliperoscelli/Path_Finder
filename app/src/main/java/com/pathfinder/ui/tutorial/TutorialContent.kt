@@ -105,7 +105,7 @@ object TutorialContent {
                 "O coordenador acompanha os grupos no Painel (Grupo → Painel do coordenador): verde na rota, laranja afastado, vermelho fora da rota, cinza sem notícias.",
                 "Mensagens vão para todos ou para um grupo. O monitor tem alertas rápidos, como \"Precisamos de ajuda\".",
                 "Emergência: o monitor toca o botão e o coordenador recebe um alarme repetido até tocar \"Ciente\".",
-                "O coordenador pode mandar um grupo voltar à base. No fim, o Resultado (troféu na lista de pontos) mostra a classificação dos grupos.",
+                "O coordenador pode mandar um grupo voltar à base. No fim, o Resultado (troféu na lista de pontos) mostra os tempos de cada grupo. Se for competição, ligue \"Classificação por tempo\" para ver 1º, 2º, 3º (também no PDF).",
             ),
         ),
         TutorialPage(

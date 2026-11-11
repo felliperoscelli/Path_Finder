@@ -1,6 +1,8 @@
 package com.pathfinder.results
 
 import com.pathfinder.data.db.NavigationSessionEntity
+import java.text.Collator
+import java.util.Locale
 
 /** Resultado de um grupo numa trilha. */
 data class GroupResult(
@@ -60,4 +62,8 @@ object Results {
             .sortedWith(compareByDescending<GroupResult> { it.reachedCount }.thenBy { it.groupName })
         return finished + others
     }
+
+    /** Sem classificação (atividade que não é competição): só os dados, em ordem alfabética. */
+    fun unranked(results: List<GroupResult>): List<GroupResult> =
+        results.map { it.copy(rank = null) }.sortedWith(compareBy(Collator.getInstance(Locale("pt", "BR"))) { it.groupName })
 }

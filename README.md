@@ -280,8 +280,10 @@ Observação: a rede aceita qualquer aparelho com o Path Finder e a rede ligada 
    **Declinação manual** (editar trilha): usa o valor da carta e recalcula os azimutes.
 5. **Modo desafio** (editar trilha): o monitor não vê distância, direção, seta, linha da
    trilha nem os pontos ainda não alcançados; o app só avisa a chegada e o desvio.
-6. **Resultado** (troféu na lista de pontos ou "Resultado" na navegação): classificação pelo
-   tempo total (do ponto 1 ao último), tempos por trecho, alertas e tempo fora da rota. Os
+6. **Resultado** (troféu na lista de pontos ou "Resultado" na navegação): tempo total (do
+   ponto 1 ao último), tempos por trecho, alertas e tempo fora da rota, em ordem alfabética. O
+   botão "Classificação por tempo" (desligado por padrão, guardado em `AppSettings.rankResults`)
+   ordena por tempo com 1º, 2º, 3º, na tela e no PDF, para quando for competição. Os
    monitores enviam o resumo ao encerrar, então o coordenador vê todos os grupos. Relatório
    em PDF para imprimir ou compartilhar.
 7. **Tela acesa** durante a navegação (configurável) e **alto contraste** com letras maiores
